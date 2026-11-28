@@ -1,6 +1,10 @@
 name: E1 v5.44 three GCM matched-episode manuscript panels
 
 on:
+  workflow_run:
+    workflows:
+      - E1 v5.43 three GCM original frozen matched-episode audit
+    types: [completed]
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,6 +21,9 @@ concurrency:
 
 jobs:
   episode-figures:
+    # Auto-chain ONLY after the exact immutable v5.43 original-source run succeeds.
+    # workflow_dispatch is also supported for deliberate manual reproduction.
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 46169623862) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

@@ -1,0 +1,7 @@
+# E1 v5.41 — BCC native noleap original-frozen per-pixel sustained-hot episode analysis
+
+Uses BCC-CSM2-MR native noleap 23×23 regional 91-day summer targets for 2040 and 2050, SSP245/585, own historical month-local daily mean TAS P95, and exact original 18 Historical-only frozen neural checkpoints. The original v5.23 2050 and v5.30 2040 event-day Recall and Precision must be reproduced for Persistence, FNO 1× and FNO 4× (three original seeds) before reporting episode diagnostics.
+
+**Matching protocol is copied unchanged from AWI v5.40**: each qualifying episode is a maximal same-pixel ≥3 consecutive above-P95 TAS target-day run; one-to-one greedy overlap sorting by greatest shared target days (tie: onset error then interval indices), no timing tolerance or spatial neighbor links. Episode detection Recall/Precision, split forecast episodes, false alerts, and weighted duration and onset bias for only fully interior matched episodes. Episodes touching evaluation first or last target day are reported as censored and excluded only from duration-bias calculations. The 2040/2050 years and two SSPs are not independent GCM members, and different GCM grids are never pooled into pixel-level inference. This is not a tracked spatial heatwave nor observed tasmax.
+
+No future-scenario refitting or choice of thresholds from outcomes. All experiments are exploratory follow-ups to the original 2050 three-day event-day study.

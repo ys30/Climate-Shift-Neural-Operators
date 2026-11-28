@@ -1,1 +1,3 @@
 E1 v5.46 AWI strict original v5.40 same-pixel episode reproduction followed by two prespecified matching sensitivities: exact maximum-cardinality bipartite one-to-one zero-day overlap, exact matching with forecast candidate shift up to +/-1 target day; preserve original 18 Historical-only SHA-verified frozen checkpoints, AWI 2040/2050 SSP245/585, all original event-day reproduction checks and all 28 original persistence/seed arm records, no SSP fit and no climate-model pseudo-replication.
+
+Retry using corrected exact matching zero-shift overlap candidates from commit a1f79dec23a95a6e356da25726ca94583d8d2f04; original source archives are unchanged.

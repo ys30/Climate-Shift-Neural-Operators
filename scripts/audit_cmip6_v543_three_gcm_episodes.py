@@ -158,7 +158,7 @@ def audit(inputs):
                 p=next(r for r in group if r["model"]=="persistence")
                 f1=[r for r in group if r["model"]=="fno" and r["historical_multiplier"]==1]
                 f4=[r for r in group if r["model"]=="fno" and r["historical_multiplier"]==4]
-                if len(f1)!=len(f4)!=3:
+                if len(f1)!=3 or len(f4)!=3:
                     raise ValueError("Missing original FNO seeds")
                 rec={"gcm":g,"year":year,"scenario":scenario,
                      "persistence_observed_episodes_native_weighted":p["area_weighted_observed_episodes"]}

@@ -37,8 +37,8 @@ def match_one_pixel_robust(truth,pred,policy,n_days=91):
     edges={}
     for i,(a,b) in enumerate(truth):
         for j,(c,d) in enumerate(pred):
-            overlap=max(max(0,min(b,d)-max(a,c)),
-                        *([max(0,min(b,d+shift)-max(a,c+shift)) for shift in (-1,1)] if tol else []))
+            overlap=max([max(0,min(b,d)-max(a,c))]+
+                        ([max(0,min(b,d+shift)-max(a,c+shift)) for shift in (-1,1)] if tol else []))
             if overlap>0:edges[(i,j)]=overlap
     per_truth={i:set() for i in range(nt)}
     for i,j in edges:per_truth[i].add(j)

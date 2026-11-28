@@ -1,0 +1,89 @@
+name: E1 v5.43 three GCM original frozen matched-episode audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v543-three-gcm-episodes-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-cmip6-v543-original-three-GCM-episodes
+  cancel-in-progress: false
+
+jobs:
+  episode-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate source-locked original seeded 3-GCM episode metrics
+        run: |
+          python -m pip install pytest
+          python -m pytest tests/test_cmip6_v543_three_gcm_episodes.py
+      - name: Original successful AWI episode audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v540-AWI-frozen-two-year-matched-episode-diagnostics
+          run-id: 46123378926
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/awi
+      - name: Original successful BCC episode audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v541-BCC-frozen-two-year-matched-episode-diagnostics
+          run-id: 46167917947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/bcc
+      - name: Original successful CAMS episode audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v542-CAMS-two-year-frozen-event-episode-diagnostics
+          run-id: 46169026651
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cams
+      - name: Source-verified three GCM episode Recall Precision fragmentation and duration comparisons
+        run: |
+          python -m scripts.audit_cmip6_v543_three_gcm_episodes \
+            --awi input/awi/e1_cmip6_v540_AWI_two_year_episode_diagnostics.json \
+            --bcc input/bcc/e1_cmip6_v541_BCC_two_year_episode_diagnostics.json \
+            --cams input/cams/e1_cmip6_v542_CAMS_two_year_episode_diagnostics.json \
+            --output-dir outputs/v543_three_GCM_episode_audit
+      - name: Verify original 84 rows 12 correlated cells and only three independent GCMs
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          path=Path('outputs/v543_three_GCM_episode_audit')
+          r=json.loads((path/'v543_three_GCM_episode_audit.json').read_text())
+          assert r['status']=='v543_three_GCM_two_year_frozen_native_episode_audit'
+          assert r['original_three_day_event_day_metrics_reproduced_for_all_GCMs'] is True
+          assert r['independent_GCM_count']==3 and r['GCM_year_SSP_cells']==12
+          assert r['original_seed_and_persistence_episode_rows']==84
+          assert r['original_historical_frozen_checkpoints']==54
+          assert r['future_SSP_used_for_training'] is False
+          for filename,n in (
+              ('v543_84_original_seed_episode_rows.csv',84),
+              ('v543_12_paired_episode_cases.csv',12),
+              ('v543_three_GCM_episode_summary.csv',3),
+          ):
+              with (path/filename).open() as f:
+                  assert len(list(csv.DictReader(f)))==n
+          for metric,v in r['direction_counts'].items():
+              assert sum(v[k] for k in ('positive','negative','equal','undefined'))==12
+          print(json.dumps({'status':r['status'],'counts':r['direction_counts']},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v543-three-GCM-two-year-original-frozen-episode-audit
+          path: outputs/v543_three_GCM_episode_audit/
+          retention-days: 30
+          if-no-files-found: warn

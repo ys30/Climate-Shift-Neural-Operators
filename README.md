@@ -6,6 +6,19 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## Latest verified episode-level findings (E1 v5.40–v5.45)
+
+Three independently simulated CMIP6 climate-model members (AWI, BCC and CAMS), each evaluated in **2040 and 2050 × SSP245/SSP585**, were audited using their own Historical-only frozen checkpoints and month-local P95 thresholds. After the original three-day event-day benchmarks were reproduced, fixed one-to-one **same-grid-cell** matching of distinct ≥3-day hot TAS runs found:
+
+- **Standard FNO episode Recall lower than Persistence in 12/12 correlated GCM×year×SSP cases.**
+- **Standard FNO episode fragmentation higher than Persistence in 12/12 cases.**
+- **Standard FNO predicted-minus-reference duration bias more negative than Persistence in 12/12 cases**, only among *matched interior, uncensored* episodes.
+- Historical high-temperature **4× FNO loss improves episode Recall in 12/12**, and shifts conditional duration bias more positive in **12/12**, while its fragmentation effect is mixed (**6 increases / 6 decreases**).
+
+[**Verified v5.45 manuscript-ready episode Results/Discussion and limitations**](docs/E1_V545_VERIFIED_EPISODE_MANUSCRIPT_SYNTHESIS.md) · [successful v5.43 three-GCM source audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46169623862) · [successful v5.44 four manuscript figures](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46173870014).
+
+**Interpretation boundaries:** 3 independent GCM members, not 12 independent replicates; dates, SSPs, seeds and grid cells are correlated. These are *single-pixel same-time-overlap daily-mean TAS episodes*, not spatially tracked heatwaves, observed temperature hazard, or `tasmax` forecasts. Duration bias excludes completely missed or censored episodes. Results are exploratory and matching-convention sensitivity remains untested.
+
 ## Latest verified evidence (E1 v5.32–v5.39)
 
 - **Three independent CMIP6 GCM members** (AWI, BCC and CAMS); two evaluation years (2040, 2050) and two correlated SSPs per GCM; original 54 Historical-only frozen neural checkpoints verified across evaluation years. [v5.32 successful paired-year audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46080073542).

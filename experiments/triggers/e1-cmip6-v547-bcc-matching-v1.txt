@@ -1,0 +1,1 @@
+E1 v5.47 independent BCC native noleap frozen original SSP 2040/2050 91-day sustained TAS event matching robustness, reproduce v5.41 exact episode stats, test greedy_0 optimal_0 optimal_shift1, 18 original Historical-only checkpoint hashes, no future fitting; source 46167917947 and AWI method verified run 46176510328.

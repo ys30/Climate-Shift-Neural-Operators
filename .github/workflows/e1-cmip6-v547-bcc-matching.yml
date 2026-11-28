@@ -70,13 +70,13 @@ jobs:
           run-id: 45928444026
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: reference/2050
-      - name: Restore independent original v5.40 AWI episode diagnostic reference
+      - name: Restore independent original v5.41 BCC episode diagnostic reference
         uses: actions/download-artifact@v4
         with:
           name: e1-v541-BCC-frozen-two-year-matched-episode-diagnostics
           run-id: 46167917947
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: reference/episode-v540
+          path: reference/episode-v541
       - name: Verify 18 original immutable Historical-only frozen checkpoint hashes
         run: |
           python - <<'PY'
@@ -84,7 +84,7 @@ jobs:
           from scripts.evaluate_cmip6_bcc_v54_frozen_ssp import inspect_frozen_sources
           f=inspect_frozen_sources(Path('data/processed/e1_cmip6_v51_bcc_historical.npz'),Path('frozen'))
           assert len(f['checkpoints'])==18 and len(f['checkpoint_sha_by_model'])==18
-          print('Original AWI frozen provenance verified before future data reads')
+          print('Original BCC frozen provenance verified before future data reads')
           PY
       - name: Evaluate native 2040/2050 same-pixel hot episode matching and fragmentation
         run: |
@@ -94,7 +94,7 @@ jobs:
             --manifest experiments/cmip6_v49_bcc_candidate_catalog.json \
             --reference-2040 reference/2040/e1_cmip6_v530_BCC_2040_contiguous_summer.json \
             --reference-2050 reference/2050/e1_cmip6_v523_BCC_2050_contiguous_summer.json \
-            --original-v541 reference/episode-v540/e1_cmip6_v541_BCC_two_year_episode_diagnostics.json \
+            --original-v541 reference/episode-v541/e1_cmip6_v541_BCC_two_year_episode_diagnostics.json \
             --output outputs/e1_cmip6_v547_BCC_matching_robustness.json
       - name: Require original zero-tolerance episode results reproduced and 84 policy records
         run: |
@@ -108,7 +108,7 @@ jobs:
           assert r['original_frozen_checkpoint_count']==18 and len(r['records'])==28
           assert r['policies']==['greedy_0','optimal_0','optimal_shift1']
           assert all(set(z['policies'])==set(r['policies']) for z in r['records'])
-          print('Original v5.40 episode records exactly reproduced; 28 arms × 3 predeclared policies')
+          print('Original v5.41 BCC episode records exactly reproduced; 28 arms × 3 predeclared policies')
           PY
       - uses: actions/upload-artifact@v4
         if: always()

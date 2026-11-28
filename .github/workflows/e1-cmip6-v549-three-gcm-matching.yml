@@ -1,0 +1,92 @@
+name: E1 v5.49 three-GCM original frozen episode matching robustness audit
+
+on:
+  workflow_run:
+    workflows:
+      - E1 v5.48 CAMS original frozen matching robustness
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v549-three-gcm-matching-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-cmip6-v549-original-frozen-matching
+  cancel-in-progress: false
+
+jobs:
+  match-audit:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 46189482368) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify all three GCM source gates and paired policy integrity
+        run: |
+          python -m pip install pytest
+          python -m pytest tests/test_cmip6_v549_three_gcm_matching_robustness.py
+      - name: Download successful original AWI three-policy source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v546-AWI-original-frozen-episode-matching-robustness
+          run-id: 46176510328
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/awi
+      - name: Download successful original BCC three-policy source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v547-BCC-original-frozen-episode-matching-robustness
+          run-id: 46179190363
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/bcc
+      - name: Download source-verified CAMS three-policy original experiment
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v548-CAMS-frozen-matching-robustness
+          run-id: 46189482368
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cams
+      - name: Create three independent GCM and 36 correlated scenario-policy paired audit
+        run: |
+          python -m scripts.audit_cmip6_v549_three_gcm_matching_robustness \
+            --awi input/awi/e1_cmip6_v546_AWI_matching_robustness.json \
+            --bcc input/bcc/e1_cmip6_v547_BCC_matching_robustness.json \
+            --cams input/cams/e1_cmip6_v548_CAMS_matching_robustness.json \
+            --output-dir outputs/v549_three_GCM_matching_robustness
+      - name: Verify only three independent climate members and all source-paired policy cases
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('outputs/v549_three_GCM_matching_robustness')
+          d=json.loads((p/'v549_three_GCM_matching_robustness.json').read_text())
+          assert d['status']=='v549_three_GCM_matching_robustness_original_frozen'
+          assert d['independent_GCM_members']==3 and d['correlated_GCM_year_SSP_cells']==12
+          assert d['paired_policy_comparisons']==36 and d['original_Historical_frozen_checkpoints']==54
+          assert d['original_seed_and_persistence_source_rows']==84
+          assert d['original_episode_greedy_reference_reproduced_for_all_GCMs'] is True
+          assert d['no_SSP_refitting'] is True
+          assert {x['gcm'] for x in d['paired_36_policy_cells']}=={'AWI','BCC','CAMS'}
+          for pp in d['policy_direction_counts'].values():
+              for v in pp.values():
+                  assert sum(v.values())==12
+          for filename,count in [('v549_36_matching_policy_cases.csv',36),('v549_9_GCM_policy_summary.csv',9)]:
+              with (p/filename).open() as f:
+                  assert len(list(csv.DictReader(f)))==count
+          print(json.dumps(d['policy_direction_counts'],indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v549-three-GCM-source-frozen-matching-robustness-audit
+          path: outputs/v549_three_GCM_matching_robustness/
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,0 +1,1 @@
+E1 v5.44 retry manuscript four figure panels after original v5.43 run 46169623862 succeeded and synthetic undefined duration regression test explicitly updates both defined and equal direction counts. Original 3 independent GCM members, 12 correlated GCM-year-SSP cases, 84 source seeded and persistence rows; no SSR refit, no pseudoreplication.

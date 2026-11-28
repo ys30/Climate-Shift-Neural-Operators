@@ -1,0 +1,69 @@
+name: E1 v5.44 three GCM matched-episode manuscript panels
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v544-episode-figures-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-cmip6-v544-GCM-episode-figures
+  cancel-in-progress: false
+
+jobs:
+  episode-figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate all three-GCM source archive and episode figure integrity checks
+        run: |
+          python -m pip install pytest numpy matplotlib
+          python -m pytest tests/test_cmip6_v544_three_gcm_episode_manuscript.py
+      - name: Retrieve completed and verified v5.43 three GCM episode audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v543-three-GCM-two-year-original-frozen-episode-audit
+          run-id: 46169623862
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - name: Render episode recall fragmentation and matched duration-bias manuscript plots
+        run: |
+          python -m scripts.render_cmip6_v544_three_gcm_episodes \
+            --input input/v543_three_GCM_episode_audit.json \
+            --output-dir outputs/v544_three_GCM_episode_paper
+      - name: Confirm original 3 GCMs 12 paired cells and four complete panels
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          d=Path('outputs/v544_three_GCM_episode_paper')
+          report=json.loads((d/'v544_episode_figure_summary.json').read_text())
+          assert report['status']=='v544_three_GCM_episodes_manuscript_figures'
+          assert report['independent_GCM_count']==3
+          assert report['correlated_GCM_year_SSP_cells']==12
+          assert report['original_source_rows']==84 and report['original_frozen_checkpoints']==54
+          assert report['not_derived_from_spatial_or_seed_independence'] is True
+          for v in report['direction_counts'].values():
+              assert sum(v.values())==12
+          figures=list(d.glob('fig_v544_*.png'))
+          assert len(figures)==4 and all(p.stat().st_size>8000 for p in figures)
+          with (d/'table_v544_12_GCM_episode_paired_cases.csv').open() as f:
+              assert len(list(csv.DictReader(f)))==12
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v544-three-GCM-matched-episode-manuscript-figures
+          path: outputs/v544_three_GCM_episode_paper/
+          retention-days: 30
+          if-no-files-found: warn

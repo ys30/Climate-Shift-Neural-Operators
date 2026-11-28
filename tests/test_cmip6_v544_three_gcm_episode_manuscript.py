@@ -31,6 +31,7 @@ def test_undefined_interior_duration_remains_null_not_zero():
     r["fno_1x_minus_persistence_duration_bias_days"]=None
     key="fno_1x_duration_bias_change_vs_persistence"
     d["direction_counts"][key]["equal"]-=1
+    d["direction_counts"][key]["defined"]-=1
     d["direction_counts"][key]["undefined"]+=1
     assert len(validate(d))==12
 

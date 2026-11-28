@@ -1,0 +1,119 @@
+name: E1 v5.47 BCC native noleap frozen episode matching robustness
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v547-bcc-matching-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-cmip6-v547-BCC-matching-robustness
+  cancel-in-progress: false
+
+jobs:
+  bcc-episodes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify one-to-one episode matches, splits, censoring, and original three-day event scores
+        run: |
+          python -m pip install -e '.[test,torch,era5]' scipy
+          python -m pytest tests/test_cmip6_v547_bcc_matching_robustness.py tests/test_cmip6_v546_awi_matching_robustness.py tests/test_cmip6_v541_bcc_episode_objects.py tests/test_cmip6_v535_bcc_duration_sensitivity.py
+      - name: Restore original AWI Historical-only regional training data
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v51-bcc-historical-noleap-training-cohort
+          run-id: 45868844059
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Retrieve original 1x AWI frozen Historical checkpoint arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-0
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Retrieve original 2x AWI frozen Historical checkpoint arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-1
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Retrieve original 4x AWI frozen Historical checkpoint arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-3
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore original AWI 2040 three-day event-day references
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v530-BCC-2040-independent-temporal-holdout
+          run-id: 45956507929
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2040
+      - name: Restore original AWI 2050 three-day event-day references
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v523-BCC-2050-native-contiguous-summer-hot-event-forecast
+          run-id: 45928444026
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2050
+      - name: Restore independent original v5.40 AWI episode diagnostic reference
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v541-BCC-frozen-two-year-matched-episode-diagnostics
+          run-id: 46167917947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/episode-v540
+      - name: Verify 18 original immutable Historical-only frozen checkpoint hashes
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.evaluate_cmip6_bcc_v54_frozen_ssp import inspect_frozen_sources
+          f=inspect_frozen_sources(Path('data/processed/e1_cmip6_v51_bcc_historical.npz'),Path('frozen'))
+          assert len(f['checkpoints'])==18 and len(f['checkpoint_sha_by_model'])==18
+          print('Original AWI frozen provenance verified before future data reads')
+          PY
+      - name: Evaluate native 2040/2050 same-pixel hot episode matching and fragmentation
+        run: |
+          python -m scripts.evaluate_cmip6_v547_bcc_matching_robustness \
+            --historical data/processed/e1_cmip6_v51_bcc_historical.npz \
+            --arm-dir frozen \
+            --manifest experiments/cmip6_v49_bcc_candidate_catalog.json \
+            --reference-2040 reference/2040/e1_cmip6_v530_BCC_2040_contiguous_summer.json \
+            --reference-2050 reference/2050/e1_cmip6_v523_BCC_2050_contiguous_summer.json \
+            --original-v541 reference/episode-v540/e1_cmip6_v541_BCC_two_year_episode_diagnostics.json \
+            --output outputs/e1_cmip6_v547_BCC_matching_robustness.json
+      - name: Require original zero-tolerance episode results reproduced and 84 policy records
+        run: |
+          python - <<'PY'
+          import json
+          r=json.load(open('outputs/e1_cmip6_v547_BCC_matching_robustness.json'))
+          assert r['status']=='v547_BCC_frozen_2040_2050_native_noleap_matching_robustness'
+          assert r['original_three_day_event_day_metrics_reproduced'] is True
+          assert r['original_v541_zero_tolerance_episode_metrics_reproduced'] is True
+          assert r['ssp_fitted'] is False and r['independent_GCM_count']==1
+          assert r['original_frozen_checkpoint_count']==18 and len(r['records'])==28
+          assert r['policies']==['greedy_0','optimal_0','optimal_shift1']
+          assert all(set(z['policies'])==set(r['policies']) for z in r['records'])
+          print('Original v5.40 episode records exactly reproduced; 28 arms × 3 predeclared policies')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v547-BCC-original-frozen-episode-matching-robustness
+          path: outputs/e1_cmip6_v547_BCC_matching_robustness.json
+          retention-days: 30
+          if-no-files-found: warn

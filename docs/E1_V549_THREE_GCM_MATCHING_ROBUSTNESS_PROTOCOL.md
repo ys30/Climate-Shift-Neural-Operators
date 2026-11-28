@@ -1,0 +1,10 @@
+# E1 v5.49 — three-GCM exact matching and ±1-day tolerance sensitivity audit
+
+**Audit consumes exactly three already source-verified matching robustness archives:**
+AWI v5.46 Actions 46176510328, BCC v5.47 Actions 46179190363, CAMS v5.48 Actions 46189482368 (the CAMS run must succeed first). The workflow may chain automatically on the exact CAMS success or be manually triggered after its archived source is verifiably ready.
+
+Each archive must independently reproduce its source native 3-day event-day benchmark, all original 28 source/seed rows of v5.40/v5.41/v5.42 original greedy matching, SHA-protected Historical-only original 18 checkpoints, and all three identical matching policies: `greedy_0`, maximum-cardinality `optimal_0`, and `optimal_shift1` with +/-1-day *matching candidate* offset.
+
+The audit produces 3 independent GCM members × 2 correlated evaluation years × 2 correlated SSP pathways × 3 policies = **36 scenario-policy paired rows**, preserving 84 original Persistence and FNO seed records (54 original Historical-only frozen checkpoints) and 9 GCM-policy descriptive group means. Report whether Persistence-minus-FNO1x episode Recall remains positive with exact matching and one-day candidate tolerance. Also inspect hotweight gain, fragmentation and matched-interior conditional duration bias separately; do not claim they are robust unless sign counts actually support that.
+
+**Statistical limitations:** 3 independent GCMs, not 12 or 36 independent observations, and never 84 independent neural models. Episode metrics concern original native daily-mean TAS same-grid-cell ≥3-day Historical monthly local P95 exceedance runs, not spatially connected heatwave objects or observed daily maximum. Duration bias is conditional on successfully matched fully interior episodes; missed/censored episodes have no duration bias. ±1-day tolerance is a matching-only sensitivity convention; temperature forecast and physical event durations are unchanged. No SSP refit or new original checkpoint selection. Exploratory post hoc robustness analysis, no p-values.

@@ -1,0 +1,9 @@
+# E1 v5.42 — CAMS native original-frozen same-pixel hot TAS episode protocol
+
+Third climate-model extension (CAMS-CSM1-0) of v5.40 AWI and v5.41 BCC. The **exact same** single-pixel ≥3-day maximal Historical month-local P95 exceedance runs, deterministic greedy one-to-one maximum-positive-time-overlap event matching, zero onset matching tolerance, fragmentation definition and boundary exclusion rules are imported unchanged from v5.40. This is NOT a multi-pixel heatwave object tracker.
+
+Data: independent CAMS native climate-model member; own Historical train-only local monthly Kelvin daily-mean TAS P95; original 18 Historical-only frozen checkpoint hashes verified before any future SSP data reads; 91 original native summer target days for 2040 and 2050, SSP245 and SSP585; all three original FNO seeds for each 1× and 4× loss, plus persistence. This produces 28 source-preserving seeded episode rows (4 GCM-year-SSP cells × [one persistence and six original FNO seeds]). Strictly replicate originally archived v5.20 2050 and v5.31 2040 3-day **event-DAY** Recall and Precision for Persistence and three-seed-mean FNO before accepting new event-EPISODE scores.
+
+Outputs: same-cell episode detection Recall/Precision, forecast fragmentation of observed episodes, matched uncensored interior event signed/absolute duration error, onset lag, and explicit boundary-censored episode area-weighted counts. All counts use native latitude cosine weights, never pool native grids or infer 12/28/84 independent climate models.
+
+Subsequent experiment: inspect full v5.40/v5.41/v5.42 source-verified episode records and compare per-GCM scenario and neural-seed variability, defining GCM as independent replication unit (n=3). Event matching conventions are heuristic; full spatiotemporal tracking, tasmax, observed exposure and prospective confirmatory climate-model generalization have not been established.

@@ -38,9 +38,12 @@ def inspect_npz(path):
             for name in npz.files:
                 try:
                     item = npz[name]
-                    if not np.issubdtype(item.dtype, np.number):
+                    # Original BCC/CAMS Historical archives contain
+                    # source_native_time / target_native_time Unicode arrays.
+                    # These are safe with allow_pickle=False; object/pickle is not.
+                    if item.dtype.kind not in ("b","i","u","f","c","U","S","M","m"):
                         keys.append({"key": name, "shape": list(item.shape),
-                                     "dtype": str(item.dtype), "error": "non_numeric_array"})
+                                     "dtype": str(item.dtype), "error": "unsupported_array_dtype"})
                     else:
                         keys.append({"key": name, "shape": list(item.shape),
                                      "dtype": str(item.dtype)})

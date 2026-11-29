@@ -35,3 +35,18 @@ def test_wrong_original_provenance_blocked():
     d["original_historical_only_checkpoint_count"]=53
     with pytest.raises(ValueError,match="original successful"):
         gate_original_source(d)
+
+def test_original_exact_arm_grid_rejects_missing_seed_identity():
+    d=template()
+    d["original_source_rows"][-1]["seed"]=44
+    with pytest.raises(ValueError, match="identity mismatch"):
+        gate_original_source(d)
+
+def test_rate_audits_no_longer_allow_half_percentage_point_difference():
+    from scripts.audit_cmip6_v568_zero_offset_against_v565 import close
+    with pytest.raises(ValueError,match="confusion mismatch"):
+        close(0.105,0.100,"FPR",is_rate=True)
+    close(0.100001,0.100,"FPR",is_rate=True)
+    with pytest.raises(ValueError,match="confusion mismatch"):
+        close(100.01,100.00,"TP area",is_rate=False)
+    close(100.001,100.00,"TP area",is_rate=False)

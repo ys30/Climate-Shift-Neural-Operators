@@ -5,3 +5,5 @@ Rerun after fixing original historical frozen source reference filename (v5.47 B
 Third run: exactly reproduce source v5.48 original CAMS per-seed greedy diagnostic, original event-day evaluation, then optimal policy diagnostics BEFORE computing physical cold-gap metrics; strict original reference comparison is unchanged.
 
 Fourth run: remove duplicated CAMS forecast-loop implementation; call original v5.48 verified evaluate/analyze with a post-validation observer recording physical hot masks and candidate edges. Keep all original strict checkpoint and episode references.
+
+Fifth strict retry: reinstate original CAMS 18 Historical-only checkpoint inventory guard before invoking unchanged v5.48 source reproduction with post-verification physical gap observer. Never relax matching source tests.

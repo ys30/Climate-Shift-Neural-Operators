@@ -6,6 +6,17 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.68: original native daily TAS replay / zero-offset verification — IN PROGRESS
+
+**Implementation committed, real run success not yet independently verified. No calibration results.** Three original Historical-frozen GCM exporters now use their original 91-day forecast readers, 18 SHA-audited source checkpoints per GCM, 1×/4× per-seed FNO predictions and independent 3-day original benchmark gates:
+
+- [BCC 2040/2050 × SSP245/585 native daily exporter](scripts/export_cmip6_v568_bcc_native_daily_tas.py) and [Actions workflow](.github/workflows/e1-cmip6-v568-bcc-native-export.yml).
+- [AWI/CAMS original native daily exporter](scripts/export_cmip6_v568_awi_cams_native_daily_tas.py), [AWI workflow](.github/workflows/e1-cmip6-v568-awi-native-export.yml), [CAMS workflow](.github/workflows/e1-cmip6-v568-cams-native-export.yml).
+- [Independent v5.65 84-row zero-offset TP/FP/FN/TN/Recall/Precision/FPR replay audit](scripts/audit_cmip6_v568_zero_offset_against_v565.py), supported by synthetic provenance tests. This audit cannot pass until **all three independently source-replayed continuous forecast artifacts** have been generated and actually verified.
+- [Historical-only threshold-calibration preregistration](docs/E1_V568_LEAKAGE_FREE_HISTORICAL_THRESHOLD_CALIBRATION_PROTOCOL.md); [data provenance and outstanding evidence gates](docs/E1_V568_SOURCE_REPLAY_FEASIBILITY_AND_GATES.md).
+
+**No future-SSP threshold selection, unverified source-success assertions, 12-independent-GCM claims, or statistical confidence intervals derived from correlated scenario/year/seed/pixel observations.** The currently verified numeric tradeoff remains the v5.65/v5.66 original three-GCM source audit below.
+
 ## E1 v5.65–v5.66: true false-positive rate and event-day confusion **VERIFIED SUCCESS**
 
 [**Original source-frozen 3-GCM weighted TP/FP/FN/TN and FPR audit #46237399588**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46237399588) · [84 per-seed native weighted confusion matrices, 12 correlated year×SSP cases, 3 independent GCM summaries](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46237399588/artifacts/15299838602) · [**v5.66 manuscript-ready Results and source denominator protocol**](docs/E1_V566_VERIFIED_EVENT_DAY_FPR_TRADEOFF_RESULTS.md).

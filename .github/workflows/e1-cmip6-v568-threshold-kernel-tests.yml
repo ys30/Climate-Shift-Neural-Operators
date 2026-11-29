@@ -1,0 +1,42 @@
+name: E1 v5.68 native event-day threshold kernel unit tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/cmip6_v568_threshold_kernel.py'
+      - 'tests/test_cmip6_v568_threshold_kernel.py'
+      - '.github/workflows/e1-cmip6-v568-threshold-kernel-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e1-v568-threshold-kernel-tests
+  cancel-in-progress: false
+
+jobs:
+  synthetic-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install project testing requirements
+        run: |
+          python -m pip install -e '.[test]'
+      - name: Run synthetic unit tests (not climate experiment evidence)
+        run: |
+          python -m pytest -v tests/test_cmip6_v568_threshold_kernel.py
+      - name: Confirm source audit status remains unclaimed
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("docs/E1_V568_LEAKAGE_FREE_HISTORICAL_THRESHOLD_CALIBRATION_PROTOCOL.md")
+          assert p.exists()
+          assert "NOT RUN" in p.read_text()
+          print("Synthetic tests only: original 3-GCM source replay remains NOT RUN.")
+          PY

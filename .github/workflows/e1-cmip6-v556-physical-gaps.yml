@@ -1,0 +1,89 @@
+name: E1 v5.56 three GCM physical cold gaps versus matching-only candidate audit
+
+on:
+  workflow_run:
+    workflows:
+      - E1 v5.55 CAMS original frozen physical cold gaps and candidate links
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v556-three-gcm-physical-gaps-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-cmip6-v556-three-GCM-physical-gaps
+  cancel-in-progress: false
+
+jobs:
+  physical-audit:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 46218439462) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify three frozen GCM source gates and invariant vs candidate-link contrasts
+        run: |
+          python -m pip install pytest numpy scipy
+          python -m pytest tests/test_cmip6_v556_three_gcm_physical_gaps.py
+      - name: Download successful AWI v5.53 original frozen daily physical gaps
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v553-AWI-source-verified-physical-splits-vs-candidate-links
+          run-id: 46217927662
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/awi
+      - name: Download successful BCC v5.54 original frozen daily physical gaps
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v554-BCC-original-frozen-physical-splits-vs-candidate-links
+          run-id: 46218392164
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/bcc
+      - name: Download successful CAMS v5.55 original frozen daily physical gaps
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v555-CAMS-source-verified-physical-splits-vs-candidate-links
+          run-id: 46218439462
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cams
+      - name: Audit 84 original source rows and 12 GCM-year-SSP physical gaps
+        run: |
+          python -m scripts.audit_cmip6_v556_three_gcm_physical_gaps \
+            --awi input/awi/e1_cmip6_v553_AWI_physical_splits.json \
+            --bcc input/bcc/e1_cmip6_v554_BCC_physical_splits.json \
+            --cams input/cams/e1_cmip6_v555_CAMS_physical_splits.json \
+            --output-dir outputs/v556_three_GCM_physical_gaps
+      - name: Verify three independent source members without pseudoreplication
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          p=Path('outputs/v556_three_GCM_physical_gaps')
+          d=json.loads((p/'v556_three_GCM_physical_gaps.json').read_text())
+          assert d['status']=='v556_three_GCM_physical_temporal_gaps_vs_candidate_links'
+          assert d['independent_GCM_count']==3 and d['correlated_GCM_year_SSP_cases']==12
+          assert d['original_frozen_Persistence_and_FNO_seed_rows']==84
+          assert d['original_historical_only_checkpoint_count']==54
+          assert d['strict_matching_reproduced_from_v546_v547_v548'] is True
+          assert d['no_future_SSP_fitting'] is True
+          for file,n in [('v556_12_GCM_physical_gap_cases.csv',12),
+                         ('v556_three_GCM_physical_gap_summary.csv',3)]:
+              with (p/file).open() as f:
+                  assert len(list(csv.DictReader(f)))==n
+          print((p/'E1_v556_physical_gap_results.md').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v556-three-GCM-frozen-physical-gaps-vs-matching-candidate-audit
+          path: outputs/v556_three_GCM_physical_gaps/
+          retention-days: 30
+          if-no-files-found: warn

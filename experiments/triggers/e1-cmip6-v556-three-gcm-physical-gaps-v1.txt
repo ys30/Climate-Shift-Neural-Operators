@@ -1,1 +1,3 @@
 Run E1 v5.56 joint 3-GCM original-frozen physical forecast within-event cold gaps, strict split and matching-only candidate links using verified AWI 46217927662, BCC 46220082678, CAMS 46230631995. Original 84 rows, 54 Historical-only checkpoint hashes and all 12 correlated GCM-year-SSP contrasts. Re-run after installing package before pytest collection. No p values or future fitting.
+
+Retry with torch-independent, fixed physically valid source-like audit test fixture. Keep original source 84 rows and 54 Historical SHA gates unchanged.

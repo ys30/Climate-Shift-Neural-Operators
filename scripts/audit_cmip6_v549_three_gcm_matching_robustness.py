@@ -20,7 +20,7 @@ SOURCES={
         "original_v540_zero_tolerance_episode_metrics_reproduced"),
  "BCC":("BCC-CSM2-MR","v547_BCC_frozen_2040_2050_native_noleap_matching_robustness",46179190363,
         "original_v541_zero_tolerance_episode_metrics_reproduced"),
- "CAMS":("CAMS-CSM1-0","v548_CAMS_frozen_2040_2050_native_matching_robustness",46189482368,
+ "CAMS":("CAMS-CSM1-0","v548_CAMS_frozen_2040_2050_native_matching_robustness",46208969647,
          "original_v542_zero_tolerance_episode_metrics_reproduced"),
 }
 FIELDS=("episode_recall","episode_precision","fragmentation_rate",

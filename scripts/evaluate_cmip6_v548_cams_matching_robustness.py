@@ -117,7 +117,7 @@ def diagnostic_robust(pred,target,months,p95,latitude,policy):
       "boundary_policy":"Count edge-contacting episodes for detection; exclude any matched pair touching day 1 or day 91 from duration/onset estimates"}
 
 
-def analyze(frozen,manifest,reference_2040,reference_2050,original_v540):
+def analyze(frozen,manifest,reference_2040,reference_2050,original_v540,observer=None):
     if len(frozen.get("checkpoints",{}))!=18:
         raise ValueError("18 original CAMS Historical-only SHA-verified checkpoints required")
     sha={f"{m}_weight{w}_seed{seed}":v["sha256"] for (m,w,seed),v in frozen["checkpoints"].items()}
@@ -188,6 +188,8 @@ def analyze(frozen,manifest,reference_2040,reference_2050,original_v540):
                     "three_day_event_day_recall":day["event_day_recall"],
                     "three_day_event_day_precision":day["event_day_precision"],
                     "policies":policies})
+                if observer is not None:
+                    observer(year,scenario,model,multiplier,seed,pred,Y,months,p95,lat,policies,day)
             for weight in WEIGHTS:
                 old=reference["models"]["fno"][str(weight)]
                 for field in ("event_day_recall","event_day_precision"):

@@ -6,6 +6,18 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.63–v5.64: historical-frozen hot-tail detection and Precision tradeoff **VERIFIED SUCCESS**
+
+[**Original 3-GCM v5.63 event-day Recall/Precision audit #46236376206**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46236376206) · [download original three-GCM 12 correlated case table and summary](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46236376206/artifacts/15300031691) · [**v5.64 manuscript-ready original frozen tradeoff Results**](docs/E1_V564_VERIFIED_HOT_TAIL_RECALL_PRECISION_TRADEOFF_RESULTS.md).
+
+| Independent GCM | FNO4×−1× 3-day event-day Recall | FNO4×−1× 3-day event-day Precision | FNO4×−1× true-episode hot-day coverage |
+|---|---:|---:|---:|
+| AWI | +3.695 pp | −0.002 pp | +2.945 pp |
+| BCC | +7.617 pp | −3.373 pp | +6.068 pp |
+| CAMS | +15.185 pp | −7.255 pp | +12.178 pp |
+
+The original 4× Historical hot-tail weighting increased event-day Recall in **12/12 correlated GCM×year×SSP conditions**, but reduced event-day Precision in **11/12**; gains in true-episode hot-day coverage and less within-event forecast-cold interruption are separately source-verified in 12/12, while strict physical split frequency has mixed signs (6/12 lower, 6/12 higher). Event-day Precision is **not the false-positive rate over all forecast days**, and original event-day Recall is not equivalent to raw within-reference-event hot-day coverage. These are descriptive results from **3 independent GCM members**, 12 *correlated* year/SSP conditions, original 84 source rows and 54 SHA-frozen Historical-only checkpoints; no SSP refitting, p-values, inferred population significance or causal architecture claims.
+
 ## E1 v5.61–v5.62: 4× hot-tail weighting physical forecast response **VERIFIED SUCCESS**
 
 [**v5.61 4× vs 1× frozen-source audit #46235042363**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46235042363) · [original 12 paired case contrasts, three-GCM summary and full result JSON](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46235042363/artifacts/15299288915) · [**v5.62 manuscript-ready Results and limitations**](docs/E1_V562_VERIFIED_HOT_TAIL_4X_PHYSICAL_CONTINUITY_RESULTS.md).

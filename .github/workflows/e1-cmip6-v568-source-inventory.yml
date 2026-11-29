@@ -1,0 +1,82 @@
+name: E1 v5.68 original archive metadata provenance inventory
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/e1-cmip6-v568-source-inventory.yml'
+      - 'scripts/inventory_cmip6_v568_original_sources.py'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  provenance-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install numpy only
+        run: python -m pip install numpy
+      - name: Fetch original AWI Historical-only data artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v45-awi-historical-only-training-data
+          run-id: 45857281051
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/historical/AWI
+      - name: Fetch original BCC Historical-only data artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v51-bcc-historical-noleap-training-cohort
+          run-id: 45868844059
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/historical/BCC
+      - name: Fetch original CAMS Historical-only data artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v516-cams-native-historical-only-training-data
+          run-id: 45900398047
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/historical/CAMS
+      - name: Fetch exact verified three-GCM v5.65 aggregate FPR audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v565-three-GCM-original-frozen-native-3day-TP-FP-FN-TN-FPR
+          run-id: 46237399588
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs/v565
+      - name: Inventory exact native-grid shapes, file SHA and source gaps
+        run: |
+          python -m scripts.inventory_cmip6_v568_original_sources \
+            --historical-root inputs/historical \
+            --verified-audit inputs/v565/v565_original_three_GCM_weighted_confusion.json \
+            --output outputs/v568_source_inventory.json
+      - name: Validate fail-closed integrity and prohibit calibration success claims
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('outputs/v568_source_inventory.json').read_text())
+          assert d['schema']=='E1_v568_original_source_metadata_inventory_v1'
+          assert d['source_v565_run']==46237399588
+          assert d['independent_GCMs']==3
+          assert d['status']=='BLOCKED_SOURCE_REPLAY'
+          assert d['calibration_experiment_executed'] is False
+          assert d['future_native_daily_arrays_verified'] is False
+          assert d['disjoint_historical_calibration_verified'] is False
+          assert all(d['historical'][g]['available'] for g in ('AWI','BCC','CAMS'))
+          print('Original Historical archive inventory recorded; SSP threshold calibration remains BLOCKED.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v568-original-three-GCM-source-inventory-BLOCKED-until-daily-arrays
+          path: outputs/v568_source_inventory.json
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,0 +1,66 @@
+name: E1 v5.61 original three GCM frozen 4x versus 1x physical continuity
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v561-hot-tail-physical-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v561-source-frozen-hot-tail-physical
+  cancel-in-progress: false
+
+jobs:
+  hot-tail-physical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check exact 4x-vs-1x physical source SHA, three seeds and 12 cases
+        run: |
+          python -m pip install -e '.[test]'
+          python -m pytest tests/test_cmip6_v556_three_gcm_physical_gaps.py tests/test_cmip6_v561_hot_tail_physical_continuity.py
+      - name: Download immutable successful original 3 GCM v5.56 source audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v556-three-GCM-frozen-physical-gaps-vs-matching-candidate-audit
+          run-id: 46231434416
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - name: Compute original frozen FNO4x vs 1x physical forecast interruption contrasts
+        run: |
+          python -m scripts.audit_cmip6_v561_hot_tail_physical_continuity \
+            --source input/v556_three_GCM_physical_gaps.json \
+            --output-dir outputs/v561_hot_tail_physical_continuity
+      - name: Validate archived three independent GCMs and 12 correlated 4x-vs-1x pairs
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          p=Path('outputs/v561_hot_tail_physical_continuity')
+          d=json.loads((p/'v561_three_GCM_4x_vs_1x_physical_continuity.json').read_text())
+          assert d['status']=='v561_three_GCM_frozen_4x_vs_1x_physical_continuity'
+          assert d['source_parent_audit_run']==46231434416
+          assert d['independent_GCM_count']==3 and d['correlated_cases']==12
+          assert d['original_frozen_seed_rows']==84 and d['original_Historical_only_checkpoint_count']==54
+          assert d['future_SSP_fitting'] is False
+          for file,n in [('v561_12_GCM_year_SSP_fno_4x_vs_1x.csv',12),
+                         ('v561_three_GCM_fno_4x_vs_1x_summary.csv',3)]:
+              with (p/file).open() as f:assert len(list(csv.DictReader(f)))==n
+          print((p/'E1_v561_4x_vs_1x_manuscript_summary.md').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v561-three-GCM-original-frozen-4x-vs-1x-physical-event-continuity
+          path: outputs/v561_hot_tail_physical_continuity/
+          retention-days: 30
+          if-no-files-found: warn

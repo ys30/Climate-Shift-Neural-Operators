@@ -1,3 +1,5 @@
 E1 v5.55 native CAMS original historical-frozen 18 SHA verified checkpoints, 2040/2050 SSP245/585 original 91-day targets, v5.48 corrected successful source run 46208969647. Preserve original CAMS per-seed prediction/metric evaluation order and all three source matching policies. Measure physical forecast cold gaps, qualifying strict split fraction, forecast-hot coverage and extra plus/minus one-day matching graph edges. No SSP fitting, one independent GCM.
 
 Rerun after fixing original historical frozen source reference filename (v5.47 BCC / v5.48 CAMS), without relaxing strict numerical reproduction.
+
+Third run: exactly reproduce source v5.48 original CAMS per-seed greedy diagnostic, original event-day evaluation, then optimal policy diagnostics BEFORE computing physical cold-gap metrics; strict original reference comparison is unchanged.

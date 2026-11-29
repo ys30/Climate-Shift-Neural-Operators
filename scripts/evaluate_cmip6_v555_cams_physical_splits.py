@@ -158,9 +158,26 @@ def analyze(frozen,manifest,refs,original):
                 key=(year,scenario,model,multiplier,seed)
                 if key not in original_rows:raise ValueError("Missing original v5.48 seeded arm")
                 archived=original_rows[key]
+                # Reproduce the exact successful v5.48 per-seed metric ordering:
+                # greedy diagnostic -> original event-day scores -> optimal
+                # diagnostics. New physical gap measures are evaluated only AFTER
+                # the three archived policy metrics have been checked.
+                greedy=diagnostic_robust(pred,Y,months,p95,latitude,"greedy_0")
+                day=event(pred,Y,months,p95,latitude,3)
+                checks={"greedy_0":greedy}
+                checks["optimal_0"]=diagnostic_robust(pred,Y,months,p95,latitude,"optimal_0")
+                checks["optimal_shift1"]=diagnostic_robust(pred,Y,months,p95,latitude,"optimal_shift1")
+                for p in POLICIES:
+                    old=archived["policies"][p]
+                    check=checks[p]
+                    for m in ("episode_recall","episode_precision",
+                              "mean_matched_interior_duration_bias_days"):
+                        require_close(check[m],old[m],f"{key}/{p}/{m}")
+                require_close(day["event_day_recall"],archived["three_day_event_day_recall"],f"{key}/event_day_recall")
+                require_close(day["event_day_precision"],archived["three_day_event_day_precision"],f"{key}/event_day_precision")
                 measured=diagnostic(pred,Y,months,p95,latitude)
-                # Strict physical splits must be IDENTICAL to archived native
-                # strict-match fragmentation, irrespective of pairing convention.
+                # Strict physical splits must remain unchanged under assignment
+                # policy, while relaxed extra links are matching-only.
                 for policy in ("greedy_0","optimal_0"):
                     prior=archived["policies"][policy]
                     require_close(measured["physical_strict_split_fraction"],
@@ -170,15 +187,6 @@ def analyze(frozen,manifest,refs,original):
                               prior["fragmentation_rate"],f"{key}/relaxed")
                 require_close(measured["area_weighted_observed_episodes"],
                               prior["area_weighted_observed_episodes"],f"{key}/observed")
-                for p in POLICIES:
-                    old=archived["policies"][p]
-                    check=diagnostic_robust(pred,Y,months,p95,latitude,p)
-                    for m in ("episode_recall","episode_precision",
-                              "mean_matched_interior_duration_bias_days"):
-                        require_close(check[m],old[m],f"{key}/{p}/{m}")
-                day=event(pred,Y,months,p95,latitude,3)
-                require_close(day["event_day_recall"],archived["three_day_event_day_recall"],f"{key}/event_day_recall")
-                require_close(day["event_day_precision"],archived["three_day_event_day_precision"],f"{key}/event_day_precision")
                 if model=="persistence":
                     for m in ("event_day_recall","event_day_precision"):
                         require_close(day[m],reference["persistence"][m],f"{key}/reference/{m}")

@@ -26,12 +26,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Unit test per-seed source export contract (synthetic only)
-        run: python -m pytest -q tests/test_cmip6_v568_awi_cams_export_contract.py
       - name: Verify CAMS historical frozen provenance and 2/3/5-day run-mask logic
         run: |
           python -m pip install -e '.[test,torch,era5]'
           python -m pytest tests/test_cmip6_v536_cams_duration_sensitivity.py tests/test_cmip6_v534_awi_duration_sensitivity.py tests/test_cmip6_v531_cams_2040_holdout.py
+      - name: Unit test per-seed source export contract (synthetic only)
+        run: python -m pytest -q tests/test_cmip6_v568_awi_cams_export_contract.py
       - name: Restore original CAMS Historical-only regional source
         uses: actions/download-artifact@v4
         with:

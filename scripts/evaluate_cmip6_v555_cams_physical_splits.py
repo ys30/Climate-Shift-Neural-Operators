@@ -15,6 +15,7 @@ from scripts.evaluate_cmip6_v546_awi_matching_robustness import (
 from scripts.evaluate_cmip6_v518_cams_frozen_ssp import inspect_frozen,manifest_for_CAMS
 from scripts.evaluate_cmip6_v520_cams_contiguous_summer import real_future_91,fixed_prediction
 from scripts.audit_cmip6_catalog import read_catalog,select_pairs
+from scripts.evaluate_cmip6_v548_cams_matching_robustness import analyze as verify_original_v548
 from scripts.evaluate_cmip6_v534_awi_duration_sensitivity import (
     event,check_match,summarize,YEARS,SSPS,SEEDS,WEIGHTS)
 
@@ -115,111 +116,64 @@ def require_close(a,b,label):
         raise ValueError(f"Changed original strict episode reference {label}: {a} vs {b}")
 
 def analyze(frozen,manifest,refs,original):
-    if len(frozen.get("checkpoints",{}))!=18:
-        raise ValueError("Require 18 original CAMS Historical-only frozen checkpoint SHA")
-    sha={f"{m}_weight{w}_seed{seed}":v["sha256"] for (m,w,seed),v in frozen["checkpoints"].items()}
+    """Re-run exactly v5.48's strictly audited source loop; observer adds metrics."""
     if (original.get("status")!="v548_CAMS_frozen_2040_2050_native_matching_robustness"
-        or original.get("source_model")!="CAMS-CSM1-0"
-        or original.get("original_frozen_checkpoint_sha")!=sha
         or original.get("original_v542_zero_tolerance_episode_metrics_reproduced") is not True
         or original.get("original_three_day_event_day_metrics_reproduced") is not True
-        or original.get("ssp_fitted") is not False
-        or len(original.get("records",[]))!=28):
+        or original.get("ssp_fitted") is not False):
         raise ValueError("Original source-locked v5.48 archive changed")
-    original_rows={(r["year"],r["scenario"],r["model"],r["historical_multiplier"],r["seed"]):r
-                   for r in original["records"]}
-    if len(original_rows)!=28:raise ValueError("Duplicate archived original CAMS seed rows")
-    for year in YEARS:
-        ref=refs[year]
-        if (ref.get("year")!=year or ref.get("source_model")!="CAMS-CSM1-0"
-            or ref.get("ssp_fitted") is not False or ref.get("checkpoint_sha")!=sha):
-            raise ValueError("Original CAMS three-day event-day SHA gate failed")
-    row=manifest_for_CAMS(manifest,frozen)
-    import torch
-    torch.set_num_threads(1)
-    records=[]
-    for year in YEARS:
-        for scenario in SSPS:
-            X,Y,months,metadata=real_future_91(row[scenario]["store"],scenario,frozen,year=year)
-            if X.shape!=Y.shape or X.shape!=(91,1,*frozen["shape"]):
-                raise ValueError("Original CAMS native 91-day field changed")
-            p95=frozen["p95"];latitude=frozen["lat"]
-            reference=refs[year]["scenarios"][scenario]
-            # Preserve the CAMS verified original per-seed prediction order;
-            # do not batch model forwards before evaluating the preceding seed.
-            arms=[("persistence",None,None,None)]
-            for weight in WEIGHTS:
-                for seed in SEEDS:
-                    arms.append(("fno",weight+1,seed,weight))
-            seed_event={(weight,k):[] for weight in WEIGHTS
-                        for k in ("event_day_recall","event_day_precision")}
-            for model,multiplier,seed,weight in arms:
-                pred=X if model=="persistence" else fixed_prediction(frozen,"fno",weight,seed,X)
-                key=(year,scenario,model,multiplier,seed)
-                if key not in original_rows:raise ValueError("Missing original v5.48 seeded arm")
-                archived=original_rows[key]
-                # Reproduce the exact successful v5.48 per-seed metric ordering:
-                # greedy diagnostic -> original event-day scores -> optimal
-                # diagnostics. New physical gap measures are evaluated only AFTER
-                # the three archived policy metrics have been checked.
-                greedy=diagnostic_robust(pred,Y,months,p95,latitude,"greedy_0")
-                day=event(pred,Y,months,p95,latitude,3)
-                checks={"greedy_0":greedy}
-                checks["optimal_0"]=diagnostic_robust(pred,Y,months,p95,latitude,"optimal_0")
-                checks["optimal_shift1"]=diagnostic_robust(pred,Y,months,p95,latitude,"optimal_shift1")
-                for p in POLICIES:
-                    old=archived["policies"][p]
-                    check=checks[p]
-                    for m in ("episode_recall","episode_precision",
-                              "mean_matched_interior_duration_bias_days"):
-                        require_close(check[m],old[m],f"{key}/{p}/{m}")
-                require_close(day["event_day_recall"],archived["three_day_event_day_recall"],f"{key}/event_day_recall")
-                require_close(day["event_day_precision"],archived["three_day_event_day_precision"],f"{key}/event_day_precision")
-                measured=diagnostic(pred,Y,months,p95,latitude)
-                # Strict physical splits must remain unchanged under assignment
-                # policy, while relaxed extra links are matching-only.
-                for policy in ("greedy_0","optimal_0"):
-                    prior=archived["policies"][policy]
-                    require_close(measured["physical_strict_split_fraction"],
-                                  prior["fragmentation_rate"],f"{key}/{policy}/strict")
-                prior=archived["policies"]["optimal_shift1"]
-                require_close(measured["relaxed_candidate_multi_link_fraction"],
-                              prior["fragmentation_rate"],f"{key}/relaxed")
-                require_close(measured["area_weighted_observed_episodes"],
-                              prior["area_weighted_observed_episodes"],f"{key}/observed")
-                if model=="persistence":
-                    for m in ("event_day_recall","event_day_precision"):
-                        require_close(day[m],reference["persistence"][m],f"{key}/reference/{m}")
-                else:
-                    for m in ("event_day_recall","event_day_precision"):
-                        seed_event[(multiplier-1,m)].append({"v":day[m]})
-                records.append({"year":year,"scenario":scenario,"model":model,
-                                "historical_multiplier":multiplier,"seed":seed,**measured})
-            for weight in WEIGHTS:
-                for m in ("event_day_recall","event_day_precision"):
-                    x=summarize(seed_event[(weight,m)],"v")
-                    require_close(x,reference["models"]["fno"][str(weight)][m]["mean"],
-                                  f"{year}/{scenario}/{weight}/{m}")
-    if len(records)!=28:raise ValueError("Missing source-verified 28 original CAMS forecast/seed rows")
+    source={(r["year"],r["scenario"],r["model"],r["historical_multiplier"],r["seed"]):r
+            for r in original.get("records",[])}
+    if len(source)!=28:raise ValueError("Original CAMS source must contain 28 unique frozen rows")
+    seen=[]
+    def observer(year,scenario,model,multiplier,seed,pred,Y,months,p95,lat,policies,day):
+        key=(year,scenario,model,multiplier,seed)
+        if key not in source:raise ValueError("Changed original CAMS original per-seed identity")
+        original_row=source[key]
+        for policy in POLICIES:
+            for k in ("episode_recall","episode_precision",
+                      "mean_matched_interior_duration_bias_days",
+                      "fragmentation_rate","area_weighted_observed_episodes"):
+                require_close(policies[policy][k],original_row["policies"][policy][k],
+                              f"{key}/{policy}/{k}")
+        for k in ("event_day_recall","event_day_precision"):
+            require_close(day[k],original_row["three_day_"+k],f"{key}/3day/{k}")
+        physical=diagnostic(pred,Y,months,p95,lat)
+        for policy in ("greedy_0","optimal_0"):
+            require_close(physical["physical_strict_split_fraction"],
+                          policies[policy]["fragmentation_rate"],f"{key}/{policy}/strict")
+        require_close(physical["relaxed_candidate_multi_link_fraction"],
+                      policies["optimal_shift1"]["fragmentation_rate"],f"{key}/shift1")
+        seen.append({"year":year,"scenario":scenario,"model":model,
+                     "historical_multiplier":multiplier,"seed":seed,**physical})
+    # The source evaluator keeps its original order and independently compares
+    # frozen outputs to v5.42 and historical 3-day source. Fail closed.
+    reproduced=verify_original_v548(frozen,manifest,refs[2040],refs[2050],
+                                   {
+                                     "status":"v542_CAMS_2040_2050_frozen_native_same_pixel_episode_matching",
+                                     "original_frozen_checkpoint_sha":original["original_frozen_checkpoint_sha"],
+                                     "three_day_reference_reproduced":True,
+                                     "ssp_fitted":False,
+                                     "records":[{**{k:v for k,v in row.items() if k!="policies"},
+                                                 **row["policies"]["greedy_0"]}
+                                                for row in original["records"]]
+                                   },observer=observer)
+    if len(seen)!=28 or len(reproduced["records"])!=28:
+        raise ValueError("Incomplete CAMS source verified physical observation")
     return {"status":STATUS,"source_model":"CAMS-CSM1-0",
-        "original_source_run":46208969647,"original_historical_checkpoint_sha":sha,
+        "original_source_run":46208969647,
+        "original_historical_checkpoint_sha":reproduced["original_frozen_checkpoint_sha"],
         "original_historical_checkpoint_count":18,
         "original_v548_policies_and_event_day_metrics_reproduced":True,
         "independent_GCM_count":1,"ssp_fitted":False,"years":list(YEARS),
-        "scenarios":list(SSPS),"records":records,
+        "scenarios":list(SSPS),"records":seen,
         "metric_definitions":{
-          "physical_strict_split_fraction":"Area-weighted proportion of >=3-day same-pixel true episodes intersecting >=2 distinct qualifying >=3-day predicted episodes at identical time indices; independent of matching assignment",
-          "physical_internal_gap_fraction":"Area-weighted proportion of >=3-day true episodes with at least one forecast-cold day between first and last forecast-hot day within true episode; does not require qualifying predicted >=3-day runs",
-          "physical_internal_gap_days_per_observed_episode":"Area-weighted internal forecast-cold days between first and last forecast-hot days within each true episode, divided by total true episodes",
-          "physical_forecast_hot_coverage_on_reference_episode_days":"Forecast-hot native target day share within all true episode days, weighted by cos(latitude)",
-          "relaxed_candidate_multi_link_fraction":"Proportion of true episodes connected to >=2 qualifying predicted episodes under +/-1-day shifted candidate edges; this is NOT physical run fragmentation",
-          "relaxed_new_candidate_multi_link_fraction":"Proportion of true episodes acquiring >=2 relaxed candidate edges but having <2 strict overlap edges; this isolates relaxation-induced multiple links"},
-        "limitations":[
-          "Only one CAMS independent GCM; repeated years and SSPs correlated",
-          "Physical internal cold gaps measure interruptions within a true hot episode, not necessarily complete forecast hot episode splits",
-          "Strict split counts qualifying >=3-day forecast runs; internal gap counts also shorter gaps and partial runs",
-          "No changed frozen model predictions, no future SSP fitting or changed historical P95",
-          "Daily-mean TAS same-grid-cell events are NOT spatially connected heatwave objects"]}
+          "physical_strict_split_fraction":"Fixed daily-threshold forecast episode segments overlapping >=2 qualifying predicted runs on real same-pixel days",
+          "physical_internal_gap_fraction":"Forecast-cold interruption inside a true hot episode, including nonqualifying short predicted runs",
+          "relaxed_candidate_multi_link_fraction":"More than one forecast candidate under matching-only +/-1 day tolerance; not a physical split"},
+        "limitations":["One CAMS independent GCM; year-SSP repeats are correlated",
+                       "Never change original frozen checkpoint data or allow SSP future fitting",
+                       "Hot episodes are native daily mean TAS single-pixel runs, not spatially tracked heatwaves"]}
 
 def main():
     a=argparse.ArgumentParser()

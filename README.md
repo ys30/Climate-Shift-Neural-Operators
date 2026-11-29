@@ -6,6 +6,14 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.53–v5.56: physical within-event forecast cold gaps vs matching candidate links
+
+[AWI **v5.53 successful source-verified run**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46217927662) and its [original archive](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46217927662/artifacts/15292083032) establish, in the **one independently simulated AWI GCM member**, that standard FNO1× exceeds Persistence in *strictly overlapping qualifying forecast hot-run splits* by +2.22 / +1.99 / +3.18 / +2.84 percentage points across 2040/SSP245, 2040/SSP585, 2050/SSP245 and 2050/SSP585, respectively. More directly, its native predicted **within-true-event forecast-cold interruptions** increase by +6.56 / +7.79 / +7.93 / +6.95 percentage points in the same four correlated cases.
+
+A ±1-day candidate matching tolerance yields **negative** FNO1×−Persistence candidate-multiplicity contrasts (−2.18 / −2.40 / −3.31 / −1.65 pp), but *does not modify either forecast's actual run fragmentation or within-event cold gaps*. These are **different metrics**, not contradictory underlying temperature forecasts.
+
+[Independent BCC v5.54 physical-gap replication](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46220082678), [CAMS v5.55 strict CAMS source replay](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46222410782), and [v5.56 three-GCM physical-gap protocol](docs/E1_V556_THREE_GCM_PHYSICAL_GAPS_PROTOCOL.md) are **not yet verified** and must not be cited as confirmed three-GCM physical temporal fragmentation. Historical-only frozen source and native TAS per-pixel episodes unchanged; four year–SSP repeats within AWI are correlated, not four independent GCMs.
+
 ## E1 v5.51–v5.52: verified absolute GCM-level episode effect sizes
 
 [**Successful v5.51 five-paper-figure run**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46214806508) · [download figures, original 36 policy cases and nine GCM-policy descriptive summaries](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46214806508/artifacts/15290937945) · [**v5.52 manuscript magnitude Results and source limitations**](docs/E1_V552_MAGNITUDE_AWARE_MANUSCRIPT_RESULTS.md).

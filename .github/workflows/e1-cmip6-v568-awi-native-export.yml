@@ -1,0 +1,122 @@
+name: E1 v5.68 AWI original frozen native TAS export
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/export_cmip6_v568_awi_cams_native_daily_tas.py'
+      - '.github/workflows/e1-cmip6-v568-awi-native-export.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v568-AWI-native-export
+  cancel-in-progress: false
+
+jobs:
+  awi-duration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify 2/3/5 day run-event definitions and archived 3-day score protections
+        run: |
+          python -m pip install -e '.[test,torch,era5]'
+          python -m pytest tests/test_cmip6_v534_awi_duration_sensitivity.py tests/test_cmip6_v529_awi_2040_holdout.py tests/test_cmip6_v524_awi_contiguous_summer.py
+      - name: Restore original AWI Historical source and regional geometry provenance
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v45-awi-historical-only-training-data
+          run-id: 45857281051
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Original frozen AWI 1x Historical checkpoint arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-0
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Original frozen AWI 2x Historical checkpoint arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-1
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Original frozen AWI 4x Historical checkpoint arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-3
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: AWI 2040 independent temporal reference scores
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v529-AWI-2040-new-temporal-holdout-contiguous-summer
+          run-id: 45954950987
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2040
+      - name: AWI 2050 independent original 3-day reference scores
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v524-AWI-2050-native-contiguous-summer-hot-event-forecast
+          run-id: 45937473743
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2050
+      - name: Verify all frozen Historical-only AWI checkpoints before SSP reads
+        run: |
+          python - <<'PY'
+          from scripts.evaluate_cmip6_v529_awi_2040_contiguous_holdout import verified_frozen
+          x=verified_frozen("data/processed/e1_cmip6_v45_awi_historical.npz","frozen")
+          assert len(x["models"])==18 and len(x["checkpoint_sha256_by_arm"])==18
+          print("18 original SHA-audited AWI checkpoints verified without future SSP data")
+          PY
+      - name: Export original frozen AWI per-seed native daily predictions
+        run: |
+          python -m scripts.export_cmip6_v568_awi_cams_native_daily_tas \
+            --gcm AWI \
+            --historical data/processed/e1_cmip6_v45_awi_historical.npz \
+            --metadata data/processed/e1_cmip6_v45_awi_historical.json \
+            --arm-dir frozen \
+            --catalog experiments/cmip6_v40_first_two_catalog_triples.json \
+            --reference-2040 reference/2040/e1_cmip6_v529_AWI_2040_contiguous_summer.json \
+            --reference-2050 reference/2050/e1_cmip6_v524_AWI_2050_contiguous_summer.json \
+            --output-dir outputs/v568_AWI_native_daily
+      - name: Verify source-replayed output and immutable SHA for all four cases
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          import numpy as np
+          root=Path("outputs/v568_AWI_native_daily")
+          d=json.loads((root/"v568_AWI_daily_export_manifest.json").read_text())
+          assert d["GCM"]=="AWI" and d["independent_GCM_count"]==1
+          assert d["original_historical_only_checkpoints"]==18 and len(d["checkpoint_sha"])==18
+          assert not d["calibration_performed"] and not d["ssp_fitted"]
+          assert not d["historical_calibration_split_verified"]
+          assert len(d["cases"])==4
+          for case in d["cases"]:
+              path=root/case["archive"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==case["sha256"]
+              assert case["original_3day_recall_precision_reproduced"]
+              with np.load(path,allow_pickle=False) as z:
+                  assert tuple(z["reference_TAS_K"].shape)==tuple(case["shape"])
+                  assert len([k for k in z.files if k.startswith("fno_weight_")])==6
+                  assert z["historical_monthly_p95_K"].shape[0]==12
+          print("AWI source replay approved; calibration NOT RUN.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: e1-v568-AWI-native-daily-original-frozen-replay
+          path: outputs/v568_AWI_native_daily/
+          retention-days: 30
+          if-no-files-found: error

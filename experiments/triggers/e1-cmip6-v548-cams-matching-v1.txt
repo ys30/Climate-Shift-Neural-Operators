@@ -1,1 +1,3 @@
 E1 v5.48 independent CAMS-CSM1-0 GCM original Historical-only frozen 18 SHA verified checkpoints. Reproduce all original v5.42 28 event episode rows and 3-day event-day benchmark, then evaluate matched-episode greedy_0, optimal_0 and optimal_shift1 policies on 2040/2050 SSP245/585 original 91-day native Kelvin targets, no future fitting or re-selection.
+
+Retry after restoring v5.42 original per-seed forecast/diagnostic evaluation order (commit 6597e3ccf425bda39eecc8c86b6d840d0e978aa9), preserving strict source verification; do not relax precision tolerance.

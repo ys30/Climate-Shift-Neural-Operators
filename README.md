@@ -6,6 +6,18 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.61–v5.62: 4× hot-tail weighting physical forecast response **VERIFIED SUCCESS**
+
+[**v5.61 4× vs 1× frozen-source audit #46235042363**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46235042363) · [original 12 paired case contrasts, three-GCM summary and full result JSON](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46235042363/artifacts/15299288915) · [**v5.62 manuscript-ready Results and limitations**](docs/E1_V562_VERIFIED_HOT_TAIL_4X_PHYSICAL_CONTINUITY_RESULTS.md).
+
+| Independent GCM | FNO4×−1× internal cold-gap rate | FNO4×−1× true-hot-day coverage | FNO4×−1× strict qualifying forecast split |
+|---|---:|---:|---:|
+| AWI | −1.239 pp | +2.945 pp | −0.333 pp |
+| BCC | −1.316 pp | +6.068 pp | +0.061 pp |
+| CAMS | −1.757 pp | +12.178 pp | +0.299 pp |
+
+All three original Historical-only frozen GCM members show **reduced inside-episode forecast-cold interruptions in 12/12 correlated year–SSP conditions** and **better reference hot-day coverage in 12/12** with FNO4×. However, **strict ≥3-day qualifying forecast splits change in mixed directions (6/12 lower, 6/12 higher)**. These are different physical endpoints; improved episode Recall does not imply universal reduction in physical segmentation. Differences are descriptive within-GCM four-case means, not inferential confidence intervals or independent SSP/year replicates; 54 original Historical-frozen checkpoint hashes, 84 original source rows, no future SSP refit.
+
 ## E1 v5.59–v5.60: four verified physical continuity figures and manuscript captions
 
 [**v5.59 four-figure workflow succeeded #46232836068**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068) · [download four source-frozen paper figures, 12 repeated condition pairs, 3 independent GCM summaries and manifest](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068/artifacts/15298966619) · [**v5.60 manuscript-ready Results, figure captions and precise metric definitions**](docs/E1_V560_THREE_GCM_PHYSICAL_CONTINUITY_RESULTS_AND_CAPTIONS.md).

@@ -40,3 +40,20 @@ def test_source_inventory_has_no_calibration_success_flag():
     assert '"disjoint_historical_calibration_verified": False' in source
     assert '"calibration_experiment_executed": False' in source
     assert '"source_data_semantically_verified": False' in source
+
+def test_original_native_unicode_calendar_arrays_are_safe(tmp_path):
+    # Real BCC/CAMS cohorts intentionally archive native-calendar dates as
+    # Unicode; object or pickle arrays remain prohibited.
+    path=tmp_path / "historical_dates.npz"
+    np.savez_compressed(
+        path,
+        source_native_time=np.array(["2005-06-01","2005-06-02"],dtype="U24"),
+        target_native_time=np.array(["2005-06-02","2005-06-03"],dtype="U24"),
+        latitude=np.array([30.0,40.0]),
+        train_mask=np.array([True,False]),
+    )
+    rows=inspect_npz(path)
+    assert all("error" not in x for x in rows)
+    assert {x["key"] for x in rows}=={
+        "source_native_time","target_native_time","latitude","train_mask"}
+

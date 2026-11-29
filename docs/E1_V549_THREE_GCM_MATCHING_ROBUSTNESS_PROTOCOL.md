@@ -1,7 +1,7 @@
 # E1 v5.49 — three-GCM exact matching and ±1-day tolerance sensitivity audit
 
 **Audit consumes exactly three already source-verified matching robustness archives:**
-AWI v5.46 Actions 46176510328, BCC v5.47 Actions 46179190363, CAMS v5.48 Actions 46189482368 (the CAMS run must succeed first). The workflow may chain automatically on the exact CAMS success or be manually triggered after its archived source is verifiably ready.
+AWI v5.46 Actions 46176510328, BCC v5.47 Actions 46179190363, CAMS v5.48 Actions 46208969647 (the CAMS run must succeed first). The workflow may chain automatically on the exact CAMS success or be manually triggered after its archived source is verifiably ready.
 
 Each archive must independently reproduce its source native 3-day event-day benchmark, all original 28 source/seed rows of v5.40/v5.41/v5.42 original greedy matching, SHA-protected Historical-only original 18 checkpoints, and all three identical matching policies: `greedy_0`, maximum-cardinality `optimal_0`, and `optimal_shift1` with +/-1-day *matching candidate* offset.
 

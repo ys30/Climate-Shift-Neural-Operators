@@ -1,0 +1,50 @@
+# E1 v5.60 — Paper-ready source-verified physical hot-episode continuity results
+
+**Evidence status: FULLY VERIFIED source-frozen three-GCM audit and figures**. Three independent original Historical-only frozen CMIP6 members with successful provenance verification: AWI v5.53 [46217927662](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46217927662); BCC v5.54 [46220082678](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46220082678); CAMS v5.55 [46230631995](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46230631995). The joint original source-audit v5.56 [46231434416](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46231434416) and **four paper figures v5.59 [46232836068](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068)** completed successfully.
+
+- [Download source-frozen 84-row / 12-case / 3-GCM audit artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46231434416/artifacts/15298147320).
+- [Download four figures, 12-case CSV, 3-GCM summary CSV, plotting manifest and caption](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068/artifacts/15298966619).
+- Model-level inference unit: **n=3 independent GCMs**. Four year×SSP conditions within any member, 84 Persistence/FNO source arm/seed records, grid cells and days are correlated, not independent climate models.
+- Original 54 Historical-frozen checkpoint hash entries verified; no future SSP fitting, model selection or threshold re-estimation.
+
+## What was measured
+
+Truth is each climate model's native-grid simulated daily-mean TAS, separately thresholded against its original GCM-local Historical-monthly P95. Reference events are >=3 consecutive hot days per native grid pixel over the original 91-day Jun–Aug target window for 2040/2050 SSP245/SSP585. Forecasts were not rerun to generate figures: all values come from previous strictly reproduced source archives.
+
+For one true hot run:
+- **Physical strict qualifying forecast-run split:** whether at least two distinct forecast hot runs that *each* meet the >=3-day criterion overlap the true hot run on the same original days. Not assignment-dependent.
+- **Physical internal forecast-cold gap:** whether a cold forecast day occurs *between the first and last forecast-hot days inside* that true hot run. May involve forecast runs shorter than 3 days. This does **not** quantify leading/trailing missed days or wholly missed episodes.
+- **Within-true-episode hot-day coverage:** fraction of hot reference-episode dates forecast as hot. Captures leading/trailing and fully missed hot days, as well as internal interruptions; a complementary indicator, not equal to the internal-gap rate.
+- **Relaxed candidate multi-link statistic:** whether at least two qualifying forecast episodes are linked to a true episode under candidate alignment within ±1 day. Modifies the *event-matching graph only*, not the forecast temperature series; must never be called actual physical fragmentation.
+
+All signed differences are **standard FNO1× − Persistence** (percentage points for the four reported rates). Each GCM value below is the descriptive mean of four correlated 2040/2050×SSP245/SSP585 evaluations.
+
+| Independent GCM | Strict qualifying-run split excess | Internal forecast-cold gap excess | Hot-day coverage difference | Relaxed matching candidate multi-link difference |
+|---|---:|---:|---:|---:|
+| AWI | +2.560 pp | +7.306 pp | −6.186 pp | −2.387 pp |
+| BCC | +5.396 pp | +13.639 pp | −16.336 pp | −0.035 pp |
+| CAMS | +1.640 pp | +10.390 pp | −23.531 pp | −4.553 pp |
+
+**Source-audited directions across 12 correlated GCM×year×SSP cells:** physical strict split: 12 positive / 0 negative; within-reference-event cold interruption: 12 positive / 0 negative; internal cold-gap days per reference episode: 12 positive / 0 negative; reference hot-day forecast coverage: 0 positive / 12 negative; ±1-day candidate multi-link contrast: 2 positive / 10 negative. These are repeated-condition descriptive direction counts, **not 12 independent model-level replications or a 12/12 binomial significance test**.
+
+## Figure placement and manuscript-ready captions
+
+The four PNGs are inside the successful immutable [v5.59 GitHub artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068/artifacts/15298966619), **not** committed to the repository; use the original output without redrawing unverified values.
+
+**Figure 1 — Strict qualifying-run splitting of reference hot episodes.** `fig_v559_physical_splits.png`. Original native-grid-cell forecasted and reference daily-mean TAS P95 exceedance episodes (>=3 days); vertical values represent FNO1× minus Persistence in percentage points. Within each independent GCM, all four repeated year×SSP conditions are separately shown, a short horizontal tick gives the descriptive four-condition mean, and the vertical line shows the four-condition min–max, **not a confidence interval**. A strictly overlapping physical run split is not determined by an optimal or greedy episode matching assignment.
+
+**Figure 2 — Predicted cold interruptions inside observed-by-simulation hot episodes.** `fig_v559_internal_cold_gaps.png`. The metric is the area-weighted proportion of true >=3-day daily-mean TAS P95 events containing one or more forecast-cold days *between the first and last forecast-hot day within the same reference episode*. Difference FNO1× minus Persistence, percentage points. The metric includes sub-3-day forecast segments; it does not count leading/trailing missing days in the same way as reference-episode hot-day coverage. Three independent GCMs, four correlated condition markers per GCM; min–max is descriptive only.
+
+**Figure 3 — Forecast hot-day coverage within true simulated hot episodes.** `fig_v559_hotday_coverage.png`. Fraction of all reference >=3-day episode days forecast as hot, weighted by cos(latitude), for FNO1× minus Persistence. Negative values represent a smaller fraction of reference hot episode days forecast hot by FNO. Four repeated year×SSP conditions per GCM; descriptive mean tick and min–max, not inferential intervals. This is neither episode Recall nor a comparison to observed station temperatures.
+
+**Supplementary Figure S1 — One-day relaxed candidate-link multiplicity.** `fig_v559_matching_links_NOT_physical.png`. Difference in fraction of reference hot episodes with multiple qualifying predicted candidates after allowing each candidate ±1 day temporal adjustment *for link eligibility only*. The original physical forecasts and actual episode intervals stay fixed. The sign differs from physical split results in 10 of the 12 repeated GCM×year×SSP conditions; this measure is intentionally labeled a **matching policy sensitivity statistic**, not a real forecast segmentation count.
+
+## Final Results paragraph for manuscript (candidate)
+
+> We distinguished physical discontinuities in predicted sustained-hot conditions from fragmentation implied by event-matching algorithms using three independently simulated CMIP6 members, retaining the original Historical-only frozen neural checkpoints, GCM-local monthly P95 thresholds and native-grid future summer daily-mean temperature trajectories. In the 12 correlated model–year–scenario evaluations (four conditions for each of three independent climate members), standard FNO exceeded persistence in the fraction of reference events intersecting at least two independently qualifying forecast-hot runs and in the fraction containing forecast-cold interruptions between the first and last forecast-hot days within the reference episode. Descriptive within-model four-condition mean excesses were 2.56/7.31 percentage points for AWI, 5.40/13.64 for BCC and 1.64/10.39 for CAMS for the two respective measures. The fraction of reference hot-episode days forecast as hot was also lower for standard FNO in all 12 repeated evaluations, by descriptive model-level means of 6.19, 16.34 and 23.53 percentage points. These contrasts rely on the unchanged forecast temperature sequences, not on greedy versus optimal event assignment. By comparison, an episode candidate-multiplicity measure permitting ±1-day matching shifts produced negative FNO–persistence differences in 10 of 12 repeated conditions, illustrating that relaxed candidate-link statistics must not be interpreted as physical fragmentation. All findings are descriptive for the three analyzed GCMs; repeated scenarios, years, seeds, pixels and days are not independent climate-model replication units.
+
+## Discussion and limitations
+
+The cross-GCM agreement provides replication of a *directional time-continuity deficit in the evaluated standard-FNO configurations*, not proof of a universally inferior operator architecture, causal attribution of forecast breaks to Fourier layers, or statistically supported climate-model population prevalence. Reference events are defined from **simulated daily mean TAS** at single cells, not observed station temperature, tasmax, spatially tracked compound regional heatwave systems or human exposure. The internal-gap metric excludes completely missed episodes when no forecast-hot day exists within the true episode; this selection condition must be kept explicit, and the hot-day coverage indicator complements it.
+
+Do not interpret the four correlated scenario conditions per GCM as a confidence interval or compute p-values over 12 case records. Do not merge or pool native cell observations across different GCM grids without an independent standardization design. The 4× hot-tail-weight FNO sensitivity improves episode Recall in the source-verified v5.46–v5.49 analysis, but **does not itself establish improved physical cold-gap fraction** until separately analyzed. Next targeted study: within-GCM 1× to 4× changes in actual physical gap and hot-day coverage, using all verified original v5.56 source rows, with explicit denominators and failure-to-detect breakdowns.

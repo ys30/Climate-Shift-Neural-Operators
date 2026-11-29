@@ -70,3 +70,22 @@ def test_results_and_summary_written(tmp_path):
     with (p/"v556_three_GCM_physical_gap_summary.csv").open() as f:
         assert len(list(csv.DictReader(f)))==3
     with pytest.raises(FileExistsError):save(result,p)
+
+def test_valid_equal_new_and_total_relaxed_multi_link_is_accepted():
+    # Strict multi-links can be zero: all relaxed links may be NEW.
+    # Equality is mathematically valid and must not trigger the subset gate.
+    d=samples()
+    for name in d:
+        for row in d[name]["records"]:
+            row["physical_strict_split_fraction"]=0.0
+            row["strict_candidate_multi_link_fraction"]=0.0
+            row["relaxed_candidate_multi_link_fraction"]=0.15
+            row["relaxed_new_candidate_multi_link_fraction"]=0.15
+    result=audit(d)
+    assert result["independent_GCM_count"]==3
+
+def test_new_relaxed_subset_exceeding_total_is_rejected():
+    d=samples()
+    d["AWI"]["records"][0]["relaxed_new_candidate_multi_link_fraction"]=0.36
+    with pytest.raises(ValueError,match="New relaxed matching links exceed"):
+        audit(d)

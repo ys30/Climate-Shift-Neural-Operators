@@ -117,6 +117,8 @@ def require_close(a,b,label):
 
 def analyze(frozen,manifest,refs,original):
     """Re-run exactly v5.48's strictly audited source loop; observer adds metrics."""
+    if len(frozen.get("checkpoints",{}))!=18:
+        raise ValueError("Require 18 original CAMS Historical-only frozen checkpoint SHA")
     if (original.get("status")!="v548_CAMS_frozen_2040_2050_native_matching_robustness"
         or original.get("original_v542_zero_tolerance_episode_metrics_reproduced") is not True
         or original.get("original_three_day_event_day_metrics_reproduced") is not True

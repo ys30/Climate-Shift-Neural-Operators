@@ -132,3 +132,30 @@ def select_historical_offset(
     # Max Recall, then smallest absolute change, then lower FPR, then offset.
     return sorted(viable, key=lambda item: (-item[1].recall, abs(item[0]),
                                            item[1].fpr, item[0]))[0]
+
+
+def assert_calibration_not_checkpoint_selected(
+    calibration_years: Sequence[int],
+    historical_training_years: Sequence[int],
+    checkpoint_selection_years: Sequence[int],
+) -> None:
+    """Fail closed when reusing original train/validation years for calibration.
+
+    Original AWI/BCC/CAMS frozen FNOs trained on 1980–2004 and selected
+    checkpoints using 2005–2014. A new threshold calibration requires a
+    source-proven, independent Historical window not touched by either.
+    """
+    sets = [set(years) for years in (
+        calibration_years, historical_training_years, checkpoint_selection_years
+    )]
+    if any(not vals for vals in sets):
+        raise ValueError("Calibration provenance requires explicit nonempty year sets")
+    if any(not isinstance(year, (int, np.integer)) or isinstance(year, (bool, np.bool_))
+           or not 1850 <= year <= 2100 for vals in sets for year in vals):
+        raise ValueError("Year provenance must use four-digit native calendar years")
+    if sets[0] & sets[1]:
+        raise ValueError("LEAKAGE: calibration overlaps original model training")
+    if sets[0] & sets[2]:
+        raise ValueError("LEAKAGE: calibration overlaps original checkpoint selection")
+    if sets[1] & sets[2]:
+        raise ValueError("Invalid original model training/checkpoint selection provenance")

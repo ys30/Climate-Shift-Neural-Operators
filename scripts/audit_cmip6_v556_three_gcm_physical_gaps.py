@@ -75,7 +75,7 @@ def verified(name,d):
         if r["relaxed_candidate_multi_link_fraction"]+1e-8 < r["strict_candidate_multi_link_fraction"]:
             raise ValueError("Relxed candidate edge set cannot drop strict edges")
         new=r["relaxed_new_candidate_multi_link_fraction"]
-        if new is not None and new+1e-8 > r["relaxed_candidate_multi_link_fraction"]:
+        if new is not None and new > r["relaxed_candidate_multi_link_fraction"]+1e-8:
             raise ValueError(f"New relaxed matching links exceed relaxed total: GCM={name} year={r['year']} SSP={r['scenario']} model={r['model']} weight={r['historical_multiplier']} seed={r['seed']} new={new:.16g} relaxed={r['relaxed_candidate_multi_link_fraction']:.16g} diff={new-r['relaxed_candidate_multi_link_fraction']:.16g}")
         if r["relaxed_candidate_links_per_observed_episode"]+1e-8 < r["strict_candidate_links_per_observed_episode"]:
             raise ValueError("Relaxed links unexpectedly fewer than strict links")

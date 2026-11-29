@@ -101,7 +101,7 @@ jobs:
             --manifest experiments/cmip6_v49_bcc_candidate_catalog.json \
             --reference-2040 reference/2040/e1_cmip6_v530_BCC_2040_contiguous_summer.json \
             --reference-2050 reference/2050/e1_cmip6_v523_BCC_2050_contiguous_summer.json \
-            --original-v547 reference/matching-v547/e1_cmip6_v554_BCC_physical_splits.json \
+            --original-v547 reference/matching-v547/e1_cmip6_v547_BCC_matching_robustness.json \
             --output outputs/e1_cmip6_v554_BCC_physical_splits.json
       - name: Verify real BCC daily cold gaps and strict matching are provenance locked
         run: |

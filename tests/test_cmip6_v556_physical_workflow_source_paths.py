@@ -27,9 +27,9 @@ def test_three_GCM_v556_accepts_only_corrected_successful_input_runs():
     workflow=(ROOT/".github/workflows/e1-cmip6-v556-physical-gaps.yml").read_text()
     source=(ROOT/"scripts/audit_cmip6_v556_three_gcm_physical_gaps.py").read_text()
     assert "run-id: 46220082678" in workflow
-    assert "run-id: 46220356319" in workflow
-    assert "github.event.workflow_run.id == 46220356319" in workflow
-    assert "46220082678" in source and "46220356319" in source
+    assert "run-id: 46222410782" in workflow
+    assert "github.event.workflow_run.id == 46222410782" in workflow
+    assert "46220082678" in source and "46222410782" in source
     for old in ("46218392164","46218439462","46220085529"):
         assert ("run-id: "+old) not in workflow
     assert "--bcc input/bcc/e1_cmip6_v554_BCC_physical_splits.json" in workflow

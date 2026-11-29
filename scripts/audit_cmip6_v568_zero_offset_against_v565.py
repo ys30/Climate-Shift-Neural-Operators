@@ -23,8 +23,18 @@ def digest(path):
             h.update(chunk)
     return h.hexdigest()
 
-def close(a,b,label):
-    if not math.isclose(float(a),float(b),rel_tol=2e-6,abs_tol=5e-3):
+def close(a,b,label,*,is_rate=False):
+    """Separate probability and weighted-area tolerances.
+
+    The old 0.005 absolute tolerance was acceptable only for aggregate
+    weighted area, NOT for Recall/Precision/FPR: 0.005 on a probability
+    silently admits a 0.5 percentage-point mismatch.
+    """
+    x,y=float(a),float(b)
+    if not math.isfinite(x) or not math.isfinite(y):
+        raise ValueError(f"Non-finite original v5.65 source metric {label}")
+    tolerance = 2e-6 if is_rate else 5e-3
+    if not math.isclose(x,y,rel_tol=0,abs_tol=tolerance):
         raise ValueError(f"Original v5.65 source confusion mismatch {label}: {a} vs {b}")
 
 def gate_original_source(audit):
@@ -42,6 +52,13 @@ def gate_original_source(audit):
            r["historical_multiplier"],r["seed"]) for r in rows]
     if len(set(keys))!=84:
         raise ValueError("Duplicated original per-seed rows")
+    expected={(g,y,s,"persistence",None,None)
+              for g in GCMS for y,ssp in CONDITIONS for s in (ssp,)}
+    expected.update((g,y,ssp,"fno",w,seed)
+                    for g in GCMS for y,ssp in CONDITIONS
+                    for w in (1,4) for seed in (11,22,33))
+    if set(keys)!=expected:
+        raise ValueError("Original 84-row GCM/year/SSP/arm/seed identity mismatch")
     return dict(zip(keys,rows))
 
 def replay_one(gcm,root,original):
@@ -87,7 +104,9 @@ def replay_one(gcm,root,original):
                     ("FN_area",measured.fn),("TN_area",measured.tn),
                     ("true_positive_rate",measured.recall),
                     ("precision",measured.precision),("false_positive_rate",measured.fpr)):
-                    close(calc,old[source_field],f"{gcm}/{y}/{s}/{key}/{source_field}")
+                    close(calc,old[source_field],f"{gcm}/{y}/{s}/{key}/{source_field}",
+                          is_rate=source_field in (
+                              "true_positive_rate","precision","false_positive_rate"))
                 results.append({"gcm":gcm,"year":y,"scenario":s,
                                 "model":model,"historical_multiplier":weight,
                                 "seed":seed,"zero_offset_source_verified":True})

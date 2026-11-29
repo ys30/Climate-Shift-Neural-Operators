@@ -6,6 +6,18 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.65–v5.66: true false-positive rate and event-day confusion **VERIFIED SUCCESS**
+
+[**Original source-frozen 3-GCM weighted TP/FP/FN/TN and FPR audit #46237399588**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46237399588) · [84 per-seed native weighted confusion matrices, 12 correlated year×SSP cases, 3 independent GCM summaries](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46237399588/artifacts/15299838602) · [**v5.66 manuscript-ready Results and source denominator protocol**](docs/E1_V566_VERIFIED_EVENT_DAY_FPR_TRADEOFF_RESULTS.md).
+
+| Independent simulated GCM | FNO4×−1× qualifying event-day Recall | Event-day Precision | **True native event-day FPR** | Predicted qualifying event-day prevalence |
+|---|---:|---:|---:|---:|
+| AWI | +3.695 pp | −0.002 pp | **+0.275 pp** | +0.979 pp |
+| BCC | +7.617 pp | −3.373 pp | **+1.368 pp** | +2.642 pp |
+| CAMS | +15.185 pp | −7.255 pp | **+1.366 pp** | +2.902 pp |
+
+FNO4× increases original 3-day qualifying-event-day **Recall and genuine FP/(FP+TN) false-positive rate in all 12 *correlated* GCM×year×SSP conditions**. Precision decreases in 11/12. The audit uses original Historical native-grid latitude/longitude geometry, independently archived observed/predicted three-day event-day area weights, and original per-seed Recall/Precision to reconstruct area-weighted TP, FP, FN, TN for all 84 original source arms. Reconstructed three-seed mean predicted positive area must reproduce *independent* v5.34/35/36 archives under unchanged 54 Historical-only frozen checkpoints. **FPR is not 1−Precision**, and the target is same-pixel simulated daily-mean TAS run-qualified event days, not all exceedance days or observed tasmax forecasts. **Only 3 independent GCMs**, no p-values or pseudo-replicated inference.
+
 ## E1 v5.63–v5.64: historical-frozen hot-tail detection and Precision tradeoff **VERIFIED SUCCESS**
 
 [**Original 3-GCM v5.63 event-day Recall/Precision audit #46236376206**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46236376206) · [download original three-GCM 12 correlated case table and summary](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46236376206/artifacts/15300031691) · [**v5.64 manuscript-ready original frozen tradeoff Results**](docs/E1_V564_VERIFIED_HOT_TAIL_RECALL_PRECISION_TRADEOFF_RESULTS.md).

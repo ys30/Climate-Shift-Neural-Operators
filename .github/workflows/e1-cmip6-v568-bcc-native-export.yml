@@ -1,0 +1,116 @@
+name: E1 v5.68 BCC original native daily TAS source-replay export
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/export_cmip6_v568_bcc_native_daily_tas.py'
+      - '.github/workflows/e1-cmip6-v568-bcc-native-export.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v568-BCC-original-native-91day-export
+  cancel-in-progress: false
+
+jobs:
+  source-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original BCC frozen experiment dependencies
+        run: |
+          python -m pip install -e '.[test,torch,era5]'
+      - name: Test original source event mask and frozen BCC replay protections
+        run: |
+          python -m pytest -q tests/test_cmip6_v535_bcc_duration_sensitivity.py tests/test_cmip6_v534_awi_duration_sensitivity.py
+      - name: Restore BCC original Historical-only cohort
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v51-bcc-historical-noleap-training-cohort
+          run-id: 45868844059
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Restore original BCC frozen 1x arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-0
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original BCC frozen 2x arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-1
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original BCC frozen 4x arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-3
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore original BCC independent 2040 reference
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v530-BCC-2040-independent-temporal-holdout
+          run-id: 45956507929
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2040
+      - name: Restore original BCC independent 2050 reference
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v523-BCC-2050-native-contiguous-summer-hot-event-forecast
+          run-id: 45928444026
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2050
+      - name: Export source-frozen daily BCC forecasts after reproducing original 3-day reference
+        run: |
+          python -m scripts.export_cmip6_v568_bcc_native_daily_tas \
+            --historical data/processed/e1_cmip6_v51_bcc_historical.npz \
+            --arm-dir frozen \
+            --manifest experiments/cmip6_v49_bcc_candidate_catalog.json \
+            --reference-2040 reference/2040/e1_cmip6_v530_BCC_2040_contiguous_summer.json \
+            --reference-2050 reference/2050/e1_cmip6_v523_BCC_2050_contiguous_summer.json \
+            --output-dir outputs/v568_BCC_native_daily
+      - name: Gate immutable four case NPZ export and prohibit unverified calibration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib,numpy as np
+          p=Path("outputs/v568_BCC_native_daily")
+          d=json.loads((p/"v568_BCC_native_daily_export_manifest.json").read_text())
+          assert d["status"]=="v568_BCC_original_daily_TAS_export_3day_source_replayed"
+          assert d["independent_GCM_count"]==1
+          assert d["original_historical_only_checkpoints"]==18
+          assert len(d["checkpoint_sha"])==18
+          assert d["ssp_fitted"] is False and d["calibration_performed"] is False
+          assert d["historical_calibration_split_verified"] is False
+          assert len(d["cases"])==4
+          for case in d["cases"]:
+              f=p/case["archive"]
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==case["sha256"]
+              assert case["original_3day_recall_precision_reproduced"] is True
+              with np.load(f,allow_pickle=False) as arrays:
+                  assert arrays["reference_TAS_K"].shape==(91,23,23)
+                  assert arrays["historical_monthly_p95_K"].shape==(12,23,23)
+                  assert len([k for k in arrays if k.startswith("fno_weight_")])==6
+          print("BCC original source replay passed; Historical calibration NOT RUN.")
+          PY
+      - name: Archive native BCC source arrays only if full 3-day reproduction passes
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed
+          path: outputs/v568_BCC_native_daily/
+          retention-days: 30
+          if-no-files-found: error

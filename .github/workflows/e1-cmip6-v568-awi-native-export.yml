@@ -26,12 +26,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Unit test per-seed source export contract (synthetic only)
-        run: python -m pytest -q tests/test_cmip6_v568_awi_cams_export_contract.py
       - name: Verify 2/3/5 day run-event definitions and archived 3-day score protections
         run: |
           python -m pip install -e '.[test,torch,era5]'
           python -m pytest tests/test_cmip6_v534_awi_duration_sensitivity.py tests/test_cmip6_v529_awi_2040_holdout.py tests/test_cmip6_v524_awi_contiguous_summer.py
+      - name: Unit test per-seed source export contract (synthetic only)
+        run: python -m pytest -q tests/test_cmip6_v568_awi_cams_export_contract.py
       - name: Restore original AWI Historical source and regional geometry provenance
         uses: actions/download-artifact@v4
         with:

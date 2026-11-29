@@ -46,3 +46,21 @@ Native model simulated **daily mean TAS**, per-pixel run-qualified Historical mo
 - [ ] Original continuous daily forecast export with checkpoint SHA and zero-offset reproduction completed.
 - [ ] Independent Historical calibration periods verified as disjoint from all training dates.
 - [ ] Any v5.68 calibrated future-SSP result produced.
+
+
+## 2026-11-29 provenance correction: original Historical validation is NOT untouched calibration
+
+Original Historical frozen training and model-selection implementations confirm:
+
+- `scripts/run_cmip6_v47_historical_arms.py` (AWI): train 1980–2004 (900 sparse daily pairs); validation 2005–2014 (240 sparse daily pairs); checkpoint chosen by Historical validation MSE.
+- `scripts/run_cmip6_bcc_v53_historical_arms.py` (BCC): train 1980–2004; validation 2005–2014; unweighted Historical validation MSE used for checkpoint selection.
+- `scripts/run_cmip6_v517_cams_historical_arms.py` (CAMS): 900 train / 240 validation; the original module explicitly states 2005–2014 validation selects checkpoints, not untouched testing.
+
+Therefore **neither the 1980–2004 training cohort nor the 2005–2014 checkpoint-selection cohort qualifies as an independent Historical-only calibration cohort**. Merely disjoint training/validation masks is insufficient, because the frozen checkpoint has been selected using the validation years.
+
+The v5.68 threshold kernel now includes `assert_calibration_not_checkpoint_selected()`, which rejects candidate calibration years overlapping either original train or checkpoint-selection years. A hypothetical pre-1980 Historical candidate must first be provenance-verified on the same native grid and genuinely never used in training or model selection, and must be evaluated for distributional relevance. It is **not claimed to be available or suitable**. Since the standard CMIP6 Historical experiment ends in 2014, dates after 2014 must not be silently labeled Historical; they may instead belong to SSP simulations.
+
+If an independent calibration source cannot be secured, maintain the original zero-offset replay and report threshold sensitivity as an **exploratory, pre-specified fixed-grid diagnostic** rather than labeling its selection/effectiveness independent or leakage-free. SSP forecasts/labels may not be used to choose offsets in either design.
+
+This section supersedes any earlier suggestion that simply splitting the existing 2005–2014 validation cohort would create untouched model-selection-independent calibration.
+

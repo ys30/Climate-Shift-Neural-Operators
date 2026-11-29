@@ -54,3 +54,20 @@ def test_historical_fpr_budget_and_tie_break():
     assert offset == 0 and op.tp == 8
     with pytest.raises(ValueError, match="BLOCKED"):
         select_historical_offset([0.5], [ops[-1]], fpr_budget=0.05)
+
+def test_new_event_kernel_matches_original_cams_run_mask_for_random_summers():
+    # The original production implementation is the v5.20 CAMS run_mask,
+    # reused by AWI v5.34, BCC v5.35 and CAMS v5.36 source audits.
+    from scripts.evaluate_cmip6_v520_cams_contiguous_summer import run_mask
+    from scripts.cmip6_v568_threshold_kernel import qualifying_event_days
+    rng=np.random.default_rng(568)
+    for min_days in (2,3,5):
+        for probability in (0.03,0.20,0.50,0.95):
+            data=rng.random((91,5,7))<probability
+            assert np.array_equal(qualifying_event_days(data,min_days),
+                                  run_mask(data,min_length=min_days))
+    for start in (0,1,87,88):
+        data=np.zeros((91,2,2),dtype=bool)
+        data[start:start+3,0,0]=True
+        assert np.array_equal(qualifying_event_days(data,3),
+                              run_mask(data,min_length=3))

@@ -101,7 +101,7 @@ jobs:
             --arm-dir frozen \
             --reference-2040 reference/2040/e1_cmip6_v531_CAMS_2040_contiguous_summer.json \
             --reference-2050 reference/2050/e1_cmip6_v520_CAMS_2050_contiguous_summer.json \
-            --original-v548 reference/matching-v548/e1_cmip6_v555_CAMS_physical_splits.json \
+            --original-v548 reference/matching-v548/e1_cmip6_v548_CAMS_matching_robustness.json \
             --output outputs/e1_cmip6_v555_CAMS_physical_splits.json
       - name: Verify source-locked CAMS native physical forecast gaps and unchanged candidate graph
         run: |

@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/e1-cmip6-v568-source-inventory.yml'
       - 'scripts/inventory_cmip6_v568_original_sources.py'
+      - 'tests/test_cmip6_v568_inventory_fail_closed.py'
 
 permissions:
   contents: read
@@ -21,8 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install numpy only
-        run: python -m pip install numpy
+      - name: Install inventory test dependencies
+        run: python -m pip install numpy pytest
+      - name: Test fail-closed NPZ provenance handling
+        run: python -m pytest -q tests/test_cmip6_v568_inventory_fail_closed.py
       - name: Fetch original AWI Historical-only data artifact
         uses: actions/download-artifact@v4
         with:
@@ -71,6 +74,9 @@ jobs:
           assert d['future_native_daily_arrays_verified'] is False
           assert d['disjoint_historical_calibration_verified'] is False
           assert all(d['historical'][g]['available'] for g in ('AWI','BCC','CAMS'))
+          assert all(d['historical'][g]['npz_structure_readable'] for g in ('AWI','BCC','CAMS'))
+          assert not any(d['historical'][g]['source_data_semantically_verified'] for g in ('AWI','BCC','CAMS'))
+          assert not any(d['historical'][g]['usable_as_disjoint_calibration'] for g in ('AWI','BCC','CAMS'))
           print('Original Historical archive inventory recorded; SSP threshold calibration remains BLOCKED.')
           PY
       - uses: actions/upload-artifact@v4

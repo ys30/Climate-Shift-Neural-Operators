@@ -113,7 +113,7 @@ def make(source,outdir):
     md=["# E1 v5.59 — Verified three GCM forecast temporal continuity figures","",
       "Source: https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46231434416",
       "Three independently simulated GCM members; four *correlated* year/SSP evaluations per member.",
-      "Markers are correlated case effects, short horizontal tick is within-GCM mean, vertical line is descriptive min–max, never CI.","",
+      "Markers are four correlated year–SSP case effects and NOT independent samples; short horizontal tick is within-GCM mean, vertical line is descriptive min–max, never a CI.","",
       "| GCM | Strict qualifying forecast split excess (pp) | Within-true-event cold gap excess (pp) | True-hot-day forecast coverage difference (pp) |",
       "|---|---:|---:|---:|"]
     for r in summaries:

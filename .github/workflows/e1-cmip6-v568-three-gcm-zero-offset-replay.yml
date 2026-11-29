@@ -2,6 +2,13 @@ name: E1 v5.68 three GCM zero-offset original 84-row source replay gate
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - E1 v5.68 AWI original frozen native TAS export
+      - E1 v5.68 CAMS original frozen native TAS export
+      - E1 v5.68 BCC original native daily TAS source-replay export
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths:

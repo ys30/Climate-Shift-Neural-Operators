@@ -6,6 +6,14 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.46–v5.50: independently reproduced matching-robustness results
+
+**All three GCM matching-policy experiments succeeded**: [AWI v5.46](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46176510328), [BCC v5.47](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46179190363), and [CAMS v5.48 revised successful run](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46208969647); [v5.49 three-GCM audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46209148067) completed successfully. See [v5.50 revised manuscript interpretation](docs/E1_V550_THREE_GCM_MATCHING_ROBUSTNESS_MANUSCRIPT.md).
+
+**Matching-robust across all 12 correlated GCM×year×SSP comparisons** with strict greedy, exact maximum-cardinality, and optimal ±1-day candidate matching: Persistence has greater same-cell hot-episode Recall than standard FNO (**12/12 under every policy**); FNO 4× hot-tail weighting improves Recall (**12/12 under every policy**). Standard FNO matched-uncensored-interior episode duration bias is comparatively more negative than Persistence (**12/12 under every policy**); FNO 4× shifts the conditional duration bias more positive (**12/12 under every policy**). These are *directional descriptive results from only three independent GCM members*, not 36 independent observations.
+
+**Important correction to interpreting fragmentation:** FNO 1× fragmentation exceeds Persistence in **12/12** cases under both strict overlap methods, but in only **2/12** using the ±1-day relaxed candidate-link policy (reverse in 10/12). The fragmentation definition itself changes under relaxed candidate matching; therefore fragmentation is **not matching-policy-invariant**, and none of these findings prove a causal neural architecture mechanism.
+
 ## Latest verified episode-level findings (E1 v5.40–v5.45)
 
 Three independently simulated CMIP6 climate-model members (AWI, BCC and CAMS), each evaluated in **2040 and 2050 × SSP245/SSP585**, were audited using their own Historical-only frozen checkpoints and month-local P95 thresholds. After the original three-day event-day benchmarks were reproduced, fixed one-to-one **same-grid-cell** matching of distinct ≥3-day hot TAS runs found:

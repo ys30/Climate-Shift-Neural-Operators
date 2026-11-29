@@ -71,3 +71,15 @@ def test_new_event_kernel_matches_original_cams_run_mask_for_random_summers():
         data[start:start+3,0,0]=True
         assert np.array_equal(qualifying_event_days(data,3),
                               run_mask(data,min_length=3))
+
+def test_original_checkpoint_selection_2005_2014_cannot_be_calibration():
+    from scripts.cmip6_v568_threshold_kernel import assert_calibration_not_checkpoint_selected
+    train=list(range(1980,2005))
+    selected=list(range(2005,2015))
+    with pytest.raises(ValueError,match="checkpoint selection"):
+        assert_calibration_not_checkpoint_selected([2008],train,selected)
+    with pytest.raises(ValueError,match="model training"):
+        assert_calibration_not_checkpoint_selected([1999],train,selected)
+    assert_calibration_not_checkpoint_selected([1977,1978,1979],train,selected)
+    with pytest.raises(ValueError,match="requires explicit"):
+        assert_calibration_not_checkpoint_selected([],train,selected)

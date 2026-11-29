@@ -145,13 +145,19 @@ def analyze(frozen,manifest,reference_2040,reference_2050,original_v540):
             if X.shape!=Y.shape or X.shape!=(91,1,*frozen["shape"]):raise ValueError("Changed original CAMS native grid")
             p95=frozen["p95"];lat=frozen["lat"]
             reference=ref["scenarios"][scenario]
-            all_fields=[("persistence",None,None,X)]
+            # Reconstruct each forecast directly before its metrics, matching
+            # the verified v5.42 order (rather than batching all predictions).
+            all_fields=[("persistence",None,None,None)]
             for weight in WEIGHTS:
                 for seed in SEEDS:
-                    all_fields.append(("fno",1+weight,seed,fixed_prediction(frozen,"fno",weight,seed,X)))
+                    all_fields.append(("fno",1+weight,seed,weight))
             mean_ref={(weight,field):[] for weight in WEIGHTS
                 for field in ("event_day_recall","event_day_precision")}
-            for model,multiplier,seed,pred in all_fields:
+            for model,multiplier,seed,weight in all_fields:
+                pred=X if model=="persistence" else fixed_prediction(frozen,"fno",weight,seed,X)
+                # v5.42 computes its original greedy diagnostic before event-day
+                # metrics; require this exact independent source repro first.
+                original_greedy=diagnostic_robust(pred,Y,months,p95,lat,"greedy_0")
                 day=event(pred,Y,months,p95,lat,3)
                 if model=="persistence":
                     for field in ("event_day_recall","event_day_precision"):
@@ -160,8 +166,9 @@ def analyze(frozen,manifest,reference_2040,reference_2050,original_v540):
                 else:
                     for field in ("event_day_recall","event_day_precision"):
                         mean_ref[(multiplier-1,field)].append({"v":day[field]})
-                policies={policy:diagnostic_robust(pred,Y,months,p95,lat,policy)
-                          for policy in POLICIES}
+                policies={"greedy_0":original_greedy}
+                policies["optimal_0"]=diagnostic_robust(pred,Y,months,p95,lat,"optimal_0")
+                policies["optimal_shift1"]=diagnostic_robust(pred,Y,months,p95,lat,"optimal_shift1")
                 key=(year,scenario,model,multiplier,seed)
                 if key not in baselines:raise ValueError("Original v5.40 arm/seed missing")
                 original=baselines[key]

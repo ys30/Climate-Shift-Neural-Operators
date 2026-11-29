@@ -12,7 +12,7 @@ STATUS="v556_three_GCM_physical_temporal_gaps_vs_candidate_links"
 SOURCES={
  "AWI":("AWI-CM-1-1-MR","v553_AWI_frozen_physical_run_splits_vs_candidate_links",46217927662),
  "BCC":("BCC-CSM2-MR","v554_BCC_frozen_physical_run_splits_vs_candidate_links",46220082678),
- "CAMS":("CAMS-CSM1-0","v555_CAMS_frozen_physical_run_splits_vs_candidate_links",46220085529),
+ "CAMS":("CAMS-CSM1-0","v555_CAMS_frozen_physical_run_splits_vs_candidate_links",46220356319),
 }
 YEARS=(2040,2050)
 SCENARIOS=("ssp245","ssp585")

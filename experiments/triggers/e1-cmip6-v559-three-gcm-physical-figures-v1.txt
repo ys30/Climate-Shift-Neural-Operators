@@ -1,1 +1,3 @@
 E1 v5.59 four immutable source-gated manuscript figures from verified v5.56 run 46231434416. Four plot outputs: strict same-pixel qualifying forecast split, within-observed-episode forecast-cold gaps, forecast-hot coverage during reference events, and matching-only relaxed candidate multiplicity. 3 independent original GCMs, 12 correlated year-SSP cells, 84 source rows, 54 Historical-only frozen checkpoints; all original source SHA and sign gates; no significance CIs or model fitting.
+
+Retry after ensuring all caption evidence clearly states four correlated year/SSP conditions within each GCM are NOT independent samples; original source v5.56 unchanged.

@@ -17,7 +17,7 @@ import numpy as np
 STATUS="v565_three_GCM_frozen_event_day_weighted_confusion_FPR"
 SOURCES={
  "AWI":("AWI-CM-1-1-MR",
-        "v534_AWI_2040_2050_original_frozen_two_three_five_day_event_sensitivity",
+        "v534_AWI_2040_2050_two_three_five_day_original_frozen_sensitivity",
         "v546_AWI_frozen_2040_2050_episode_matching_robustness",
         46109631398,46176510328,26,27),
  "BCC":("BCC-CSM2-MR",

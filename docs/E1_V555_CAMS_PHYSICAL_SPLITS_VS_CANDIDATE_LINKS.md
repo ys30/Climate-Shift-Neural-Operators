@@ -1,0 +1,7 @@
+# E1 v5.55 — CAMS native physical forecast cold gaps versus ±1-day candidate links
+
+Replicate AWI v5.53 with an independently simulated **CAMS-CSM1-0** member, using original 18 source SHA-checked Historical-only frozen FNO checkpoints, same local monthly Historical P95 and original 2040/2050 native 91-day SSP245/585 daily-mean TAS target temperatures. CAMS predictions MUST be recomputed **one seed at a time** with original v5.42/v5.48 ordering to retain original precision values; no batching, new training, checkpoint selection or SSP data fit.
+
+Strictly reproduce **all 28 original v5.48 archived CAMS** matching policy episode Recall/Precision/interior duration statistics, original 3-day event-day scores and source references (successful [46208969647](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46208969647)), checking that the Historical-only SHA inventory is unchanged.
+
+Separate (1) qualifying strict overlapping hot-run splits, (2) direct intra-reference forecast-cold day gaps, (3) forecast-hot coverage within reference episode days, from (4) ±1-day extra matching candidate edges. The latter alters **only the matching graph** and must not change the original forecast temperature trajectory. Report 28 provenance-locked Persistence / FNO 1× / 4× seed rows and four correlated scenario-year contrasts. This is **one independent GCM**, not four, 28 or hundreds of independent observations. Post hoc exploratory; no p-values. Native daily mean TAS runs are not observed heat exposure, tasmax or spatial heatwave objects.

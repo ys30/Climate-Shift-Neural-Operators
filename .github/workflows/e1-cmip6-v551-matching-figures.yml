@@ -1,0 +1,69 @@
+name: E1 v5.51 three GCM absolute episode effect sizes and manuscript figures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v551-episode-effect-figures-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-cmip6-v551-original-three-GCM-manuscript
+  cancel-in-progress: false
+
+jobs:
+  matching-figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test original-source locks, signed effects and five manuscript panels
+        run: |
+          python -m pip install pytest matplotlib
+          python -m pytest tests/test_cmip6_v551_three_gcm_matching_effects.py
+      - name: Download original successful v5.49 source-frozen three-GCM policy audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v549-three-GCM-source-frozen-matching-robustness-audit
+          run-id: 46209148067
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - name: Produce three GCM descriptive effects, case range panels and manuscript tables
+        run: |
+          python -m scripts.render_cmip6_v551_three_gcm_matching_effects \
+            --input input/v549_three_GCM_matching_robustness.json \
+            --output-dir outputs/v551_original_three_GCM_effects
+      - name: Verify three independent GCMs, 36 original cases, nine summaries, five figures
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('outputs/v551_original_three_GCM_effects')
+          d=json.loads((p/'v551_effect_size_manifest.json').read_text())
+          assert d['status']=='v551_three_GCM_policy_absolute_episode_effects'
+          assert d['independent_GCM_members']==3 and d['correlated_scenario_cases']==12
+          assert d['matching_policy_cases']==36 and d['original_frozen_checkpoints']==54
+          assert d['original_source_run']==46209148067
+          assert d['GCM_policy_summary_rows']==9 and d['no_inferential_CI_or_p_values'] is True
+          assert d['fragmentation_candidate_definition_changes_under_shift1'] is True
+          assert len(d['figures'])==5 and all((p/f).stat().st_size>8000 for f in d['figures'])
+          for file,n in [('v551_36_original_matched_policy_cases.csv',36),
+                         ('v551_9_GCM_policy_absolute_effects.csv',9)]:
+              with (p/file).open() as f:
+                  assert len(list(csv.DictReader(f)))==n
+          print((p/'E1_v551_manuscript_effect_sizes.md').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v551-three-GCM-absolute-matching-effects-five-paper-figures
+          path: outputs/v551_original_three_GCM_effects/
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,0 +1,104 @@
+"""Synthetic end-to-end v5.68 three-GCM zero-offset source gate tests.
+
+The fixtures are FAKE; never use them to support climate skill claims.
+"""
+import json
+import numpy as np
+import pytest
+from scripts.cmip6_v568_threshold_kernel import event_confusion
+from scripts.audit_cmip6_v568_zero_offset_against_v565 import (
+    run, digest, CONDITIONS, GCMS
+)
+
+def build_synthetic_fixture(root, *, corrupt=False):
+    base=root/"archive"
+    base.mkdir()
+    records=[]
+    for g in GCMS:
+        d=base/g
+        d.mkdir()
+        cases=[]
+        for year,ssp in sorted(CONDITIONS):
+            ref=np.full((91,2,3),295,dtype=np.float32)
+            ref[5:9,0,0]=310.
+            ref[15:19,1,1]=310.
+            th=np.full((12,2,3),300,dtype=np.float32)
+            lat=np.array([30.,40.])
+            months=np.array([6]*29+[7]*31+[8]*31,dtype=np.uint8)
+            p=ref.copy()
+            forecasts={}
+            for weight in (0,3):
+                for seed in (11,22,33):
+                    x=p.copy()
+                    if weight==0:
+                        x[5:9,0,0]=299.
+                    else:
+                        x[5:9,0,0]=310.
+                    # Different seed values without changing event-classification;
+                    # verify seed array PRESERVATION but not synthetic climate skill.
+                    x[0,0,0] += seed/1000
+                    forecasts[f"fno_weight_{weight}_seed_{seed}_TAS_K"]=x
+            arrays=dict(
+                reference_TAS_K=ref,
+                persistence_TAS_K=p,
+                historical_monthly_p95_K=th,
+                target_month=months,
+                native_latitude_degrees=lat,
+                **forecasts,
+            )
+            filename=f"{g}_{year}_{ssp}.npz"
+            np.savez_compressed(d/filename,**arrays)
+            cases.append({"year":year,"scenario":ssp,"archive":filename,
+                          "sha256":digest(d/filename)})
+            for model,weight,seed,key in (
+                [("persistence",None,None,"persistence_TAS_K")]
+                +[("fno",w,s,f"fno_weight_{w-1}_seed_{s}_TAS_K")
+                  for w in (1,4) for s in (11,22,33)]
+            ):
+                op=event_confusion(ref,arrays[key],th[months-1],lat)
+                records.append({"gcm":g,"year":year,"scenario":ssp,
+                                "model":model,"historical_multiplier":weight,"seed":seed,
+                                "TP_area":op.tp,"FP_area":op.fp,"FN_area":op.fn,
+                                "TN_area":op.tn,"true_positive_rate":op.recall,
+                                "precision":op.precision,"false_positive_rate":op.fpr})
+        (d/f"v568_{g}_daily_export_manifest.json").write_text(json.dumps({
+            "GCM":g,"original_historical_only_checkpoints":18,
+            "checkpoint_sha":{str(i):"synthetic" for i in range(18)},
+            "calibration_performed":False,"ssp_fitted":False,"cases":cases
+        }))
+    audit=root/"v565_fake.json"
+    audit.write_text(json.dumps({
+        "status":"v565_three_GCM_frozen_event_day_weighted_confusion_FPR",
+        "independent_GCM_count":3,"source_frozen_model_seed_rows":84,
+        "correlated_GCM_year_SSP_cases":12,
+        "original_historical_only_checkpoint_count":54,
+        "all_source_predicted_event_day_weights_reproduced":True,
+        "original_source_rows":records,
+    }))
+    if corrupt:
+        records[0]["FP_area"]+=1
+        audit.write_text(json.dumps({**json.loads(audit.read_text()),
+                                     "original_source_rows":records}))
+    return audit,{g:base/g for g in GCMS}
+
+def test_84_original_source_rows_compare_each_seed(tmp_path):
+    audit,paths=build_synthetic_fixture(tmp_path)
+    out=run(audit,paths,tmp_path/"result.json")
+    assert out["source_verified_rows"]==84
+    assert out["independent_GCM_count"]==3
+    assert out["calibration_performed"] is False
+    assert len(out["rows"])==84
+
+def test_wrong_original_confusion_blocks_release(tmp_path):
+    audit,paths=build_synthetic_fixture(tmp_path,corrupt=True)
+    output=tmp_path/"result.json"
+    with pytest.raises(ValueError,match="source confusion mismatch"):
+        run(audit,paths,output)
+    assert not output.exists()
+
+def test_source_archive_sha_drift_blocks_release(tmp_path):
+    audit,paths=build_synthetic_fixture(tmp_path)
+    target=next(paths["AWI"].glob("*.npz"))
+    target.write_bytes(target.read_bytes()+b"unauthorized append")
+    with pytest.raises(ValueError,match="archive SHA changed"):
+        run(audit,paths,tmp_path/"result.json")

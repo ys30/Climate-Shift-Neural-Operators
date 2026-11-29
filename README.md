@@ -6,6 +6,20 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.51–v5.52: verified absolute GCM-level episode effect sizes
+
+[**Successful v5.51 five-paper-figure run**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46214806508) · [download figures, original 36 policy cases and nine GCM-policy descriptive summaries](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46214806508/artifacts/15290937945) · [**v5.52 manuscript magnitude Results and source limitations**](docs/E1_V552_MAGNITUDE_AWARE_MANUSCRIPT_RESULTS.md).
+
+Across four **correlated** 2040/2050 × SSP245/585 evaluations *within each independently simulated model*, the original strict greedy same-pixel matching found:
+
+| Original native GCM | Persistence − FNO1× episode Recall advantage | FNO4× − 1× episode Recall gain | Standard FNO fragmentation excess | Standard FNO relative matched-duration bias |
+|---|---:|---:|---:|---:|
+| AWI | **19.82 pp** | **3.74 pp** | +2.56 pp | −0.135 days |
+| BCC | **35.18 pp** | **9.21 pp** | +5.40 pp | −1.051 days |
+| CAMS | **45.14 pp** | **16.49 pp** | +1.64 pp | −1.064 days |
+
+The matched-episode Recall advantage remains after exact one-to-one matching and ±1-day candidate tolerance. **Fragmentation excess is not policy-invariant**: allowing ±1-day candidate matches reverses descriptive mean fragmentation contrast signs for all three original GCMs, but the underlying physical forecast time series are unchanged. Matched-duration bias comparisons are conditional on fully interior matched runs and are not errors for undetected events. Only three climate model members are independently simulated; means above are descriptive (NOT inferential CIs).
+
 ## E1 v5.46–v5.50: independently reproduced matching-robustness results
 
 **All three GCM matching-policy experiments succeeded**: [AWI v5.46](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46176510328), [BCC v5.47](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46179190363), and [CAMS v5.48 revised successful run](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46208969647); [v5.49 three-GCM audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46209148067) completed successfully. See [v5.50 revised manuscript interpretation](docs/E1_V550_THREE_GCM_MATCHING_ROBUSTNESS_MANUSCRIPT.md).

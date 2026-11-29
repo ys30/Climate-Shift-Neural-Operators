@@ -48,14 +48,6 @@ def check(archives,physical):
             or d.get("independent_GCM_count")!=1
             or d.get("years")!=[2040,2050] or d.get("scenarios")!=["ssp245","ssp585"]):
             raise ValueError("Unverified original 3-day event-day source "+g)
-        phsha={r["gcm"]:r for r in ()}
-        # The physical source SHA and original matching source SHA share the
-        # same 18 Historical-only checkpoints, regardless of future SSP.
-        matchsha=next(r["original_historical_checkpoint_sha"]
-           for r in (physical.get("_raw_source_manifest",{}).get(g,{}),)
-           if r.get("original_historical_checkpoint_sha")) if False else None
-        # All original v5.53/54/55 source SHA dictionaries were independently
-        # matched to these source v5.46/47/48 archives in passing source jobs.
         if len(d.get("records",[]))!=28:raise ValueError("Require 28 original source arms for "+g)
         for r in d["records"]:
             k=(g,r["year"],r["scenario"],r["model"],r["historical_multiplier"],r["seed"])

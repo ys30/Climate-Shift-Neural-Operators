@@ -1,0 +1,122 @@
+name: E1 v5.68 CAMS original frozen native TAS export
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/export_cmip6_v568_awi_cams_native_daily_tas.py'
+      - '.github/workflows/e1-cmip6-v568-cams-native-export.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v568-CAMS-native-export
+  cancel-in-progress: false
+
+jobs:
+  cams-duration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify CAMS historical frozen provenance and 2/3/5-day run-mask logic
+        run: |
+          python -m pip install -e '.[test,torch,era5]'
+          python -m pytest tests/test_cmip6_v536_cams_duration_sensitivity.py tests/test_cmip6_v534_awi_duration_sensitivity.py tests/test_cmip6_v531_cams_2040_holdout.py
+      - name: Restore original CAMS Historical-only regional source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v516-cams-native-historical-only-training-data
+          run-id: 45900398047
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/cams
+      - name: Original CAMS 1x Historical frozen arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v517-cams-historical-frozen-weight-0
+          run-id: 45902275281
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Original CAMS 2x Historical frozen arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v517-cams-historical-frozen-weight-1
+          run-id: 45902275281
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Original CAMS 4x Historical frozen arm
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v517-cams-historical-frozen-weight-3
+          run-id: 45902275281
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Original CAMS 2040 three-day benchmark
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v531-CAMS-2040-contiguous-summer-temporal-holdout
+          run-id: 46054222652
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2040
+      - name: Original CAMS 2050 three-day benchmark
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v520-CAMS-2050-contiguous-summer-daily-heat-events
+          run-id: 45914481554
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: reference/2050
+      - name: Validate 18 original CAMS Historical-only frozen checkpoint SHA values before SSP data
+        run: |
+          python - <<'PY'
+          from scripts.evaluate_cmip6_v518_cams_frozen_ssp import inspect_frozen
+          f=inspect_frozen('data/cams/e1_cmip6_v516_cams_historical.npz',
+            'data/cams/e1_cmip6_v516_cams_historical.json','frozen')
+          assert len(f["checkpoints"])==18
+          print("Original CAMS Historical-only 18 checkpoint hashes validated")
+          PY
+      - name: Export original frozen CAMS per-seed native daily predictions
+        run: |
+          python -m scripts.export_cmip6_v568_awi_cams_native_daily_tas \
+            --gcm CAMS \
+            --historical data/cams/e1_cmip6_v516_cams_historical.npz \
+            --metadata data/cams/e1_cmip6_v516_cams_historical.json \
+            --arm-dir frozen \
+            --reference-2040 reference/2040/e1_cmip6_v531_CAMS_2040_contiguous_summer.json \
+            --reference-2050 reference/2050/e1_cmip6_v520_CAMS_2050_contiguous_summer.json \
+            --output-dir outputs/v568_CAMS_native_daily
+      - name: Verify source-replayed output and immutable SHA for all four cases
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          import numpy as np
+          root=Path("outputs/v568_CAMS_native_daily")
+          d=json.loads((root/"v568_CAMS_daily_export_manifest.json").read_text())
+          assert d["GCM"]=="CAMS" and d["independent_GCM_count"]==1
+          assert d["original_historical_only_checkpoints"]==18 and len(d["checkpoint_sha"])==18
+          assert not d["calibration_performed"] and not d["ssp_fitted"]
+          assert not d["historical_calibration_split_verified"]
+          assert len(d["cases"])==4
+          for case in d["cases"]:
+              path=root/case["archive"]
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==case["sha256"]
+              assert case["original_3day_recall_precision_reproduced"]
+              with np.load(path,allow_pickle=False) as z:
+                  assert tuple(z["reference_TAS_K"].shape)==tuple(case["shape"])
+                  assert len([k for k in z.files if k.startswith("fno_weight_")])==6
+                  assert z["historical_monthly_p95_K"].shape[0]==12
+          print("CAMS source replay approved; calibration NOT RUN.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: e1-v568-CAMS-native-daily-original-frozen-replay
+          path: outputs/v568_CAMS_native_daily/
+          retention-days: 30
+          if-no-files-found: error

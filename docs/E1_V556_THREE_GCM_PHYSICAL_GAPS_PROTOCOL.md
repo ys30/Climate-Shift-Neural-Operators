@@ -1,6 +1,6 @@
 # E1 v5.56 — Three independent GCM physical hot-run interruption audit
 
-**Original immutable forecast evidence**: AWI v5.53 success run 46217927662, BCC v5.54 initially triggered run 46220082678, CAMS v5.55 initially triggered run 46220085529. Before accepting any result, require all three runs succeed and reproduce original historical-frozen v5.46/5.47/5.48 matching metrics, event-day Recall/Precision and 18 original checkpoint SHA entries for each GCM. The successful CAMS run will auto-chain exact run-ID 46220085529 to this audit; if the upstream run fails and is repaired, change source IDs and re-trigger against the repaired successful run instead.
+**Original immutable forecast evidence**: AWI v5.53 success run 46217927662, BCC v5.54 initially triggered run 46220082678, CAMS v5.55 initially triggered run 46220356319. Before accepting any result, require all three runs succeed and reproduce original historical-frozen v5.46/5.47/5.48 matching metrics, event-day Recall/Precision and 18 original checkpoint SHA entries for each GCM. The successful CAMS run will auto-chain exact run-ID 46220356319 to this audit; if the upstream run fails and is repaired, change source IDs and re-trigger against the repaired successful run instead.
 
 **Audit analysis units:** 3 independent GCM members, 4 correlated 2040/2050 × SSP245/SSP585 conditions each, 84 original Persistence/FNO1×/FNO4× seed rows, 54 historical-only neural checkpoint SHA entries. No SSP refitting, no new forecasts, no new model selection.
 

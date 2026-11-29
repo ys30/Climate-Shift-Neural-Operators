@@ -3,3 +3,5 @@ Run E1 v5.56 joint 3-GCM original-frozen physical forecast within-event cold gap
 Retry with torch-independent, fixed physically valid source-like audit test fixture. Keep original source 84 rows and 54 Historical SHA gates unchanged.
 
 Strict diagnostic retry: print exact GCM/year/SSP/arm/seed and original source values for any alleged subset invariant violation; do not relax tolerance.
+
+Corrected source subset invariant boundary: new relaxed multi-link fraction may equal total relaxed multi-link fraction. Check new > total + 1e-8 (not new + epsilon > total), with regression tests for equality and true violation.

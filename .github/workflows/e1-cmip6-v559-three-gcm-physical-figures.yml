@@ -1,0 +1,68 @@
+name: E1 v5.59 verified three GCM physical continuity manuscript figures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v559-three-gcm-physical-figures-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v559-physical-source-frozen-figures
+  cancel-in-progress: false
+
+jobs:
+  manuscript-figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run independently source-locked 3 GCM figure regression tests
+        run: |
+          python -m pip install -e '.[test]' matplotlib
+          python -m pytest tests/test_cmip6_v556_three_gcm_physical_gaps.py tests/test_cmip6_v559_three_gcm_physical_gaps.py
+      - name: Download successful three-GCM joint source-frozen physical archive
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v556-three-GCM-frozen-physical-gaps-vs-matching-candidate-audit
+          run-id: 46231434416
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input
+      - name: Produce physically interpretable source-verified paper figures
+        run: |
+          python -m scripts.render_cmip6_v559_three_gcm_physical_gaps \
+            --source input/v556_three_GCM_physical_gaps.json \
+            --output-dir outputs/v559_three_GCM_physical_figures
+      - name: Validate original provenance, four actual figures and 3 independent GCM summary
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('outputs/v559_three_GCM_physical_figures')
+          m=json.loads((p/'v559_source_locked_figure_manifest.json').read_text())
+          assert m['status']=='v559_three_GCM_original_frozen_physical_continuity_manuscript_figures'
+          assert m['verified_source_run']==46231434416
+          assert m['independent_GCM_members']==3 and m['correlated_model_year_SSP_cases']==12
+          assert m['original_source_seed_rows']==84 and m['frozen_historical_checkpoints']==54
+          assert m['no_bootstrap_CIs_or_pvalues'] and m['no_SSP_model_fitting']
+          assert m['matching_candidate_multiplicity_is_NOT_physical_fragmentation']
+          assert len(m['plots'])==4 and all((p/f).stat().st_size>8000 for f in m['plots'])
+          for f,n in [('v559_original_12_GCM_year_SSP_effects.csv',12),
+                      ('v559_three_independent_GCM_summaries.csv',3)]:
+              with (p/f).open() as io:assert len(list(csv.DictReader(io)))==n
+          print((p/'E1_v559_manuscript_figures_and_caption.md').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v559-source-frozen-three-GCM-physical-continuity-four-paper-figures
+          path: outputs/v559_three_GCM_physical_figures/
+          retention-days: 30
+          if-no-files-found: warn

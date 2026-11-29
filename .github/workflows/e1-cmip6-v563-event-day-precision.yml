@@ -1,0 +1,92 @@
+name: E1 v5.63 original source frozen event-day Precision Recall tradeoff
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/triggers/e1-cmip6-v563-event-day-precision-v1.txt'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v563-original-event-day-precision
+  cancel-in-progress: false
+
+jobs:
+  source-audited-skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test three original source frozen matching archives and physical metric pairs
+        run: |
+          python -m pip install -e '.[test]'
+          python -m pytest tests/test_cmip6_v556_three_gcm_physical_gaps.py tests/test_cmip6_v563_hot_tail_event_day_precision.py
+      - name: Restore original AWI v5.46 verified event-day scores
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v546-AWI-original-frozen-episode-matching-robustness
+          run-id: 46176510328
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/awi
+      - name: Restore original BCC v5.47 verified event-day scores
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v547-BCC-original-frozen-episode-matching-robustness
+          run-id: 46179190363
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/bcc
+      - name: Restore original CAMS v5.48 verified event-day scores
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v548-CAMS-frozen-matching-robustness
+          run-id: 46208969647
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/cams
+      - name: Restore v5.56 successful independent GCM physical source audit
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v556-three-GCM-frozen-physical-gaps-vs-matching-candidate-audit
+          run-id: 46231434416
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/physical
+      - name: Cross-verify all 84 original native source arms and event-day precision recall
+        run: |
+          python -m scripts.audit_cmip6_v563_hot_tail_event_day_precision \
+            --awi input/awi/e1_cmip6_v546_AWI_matching_robustness.json \
+            --bcc input/bcc/e1_cmip6_v547_BCC_matching_robustness.json \
+            --cams input/cams/e1_cmip6_v548_CAMS_matching_robustness.json \
+            --physical input/physical/v556_three_GCM_physical_gaps.json \
+            --output-dir outputs/v563_original_event_day_skill
+      - name: Verify three independent GCMs and unchanged source evidence
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('outputs/v563_original_event_day_skill')
+          d=json.loads((p/'v563_original_frozen_4x_1x_event_day_precision_recall.json').read_text())
+          assert d['status']=='v563_three_GCM_frozen_hot_tail_event_day_skill_tradeoff'
+          assert d['physical_audit_source_run']==46231434416
+          assert d['independent_GCM_count']==3
+          assert d['correlated_GCM_year_SSP_cases']==12
+          assert d['cross_verified_original_source_rows']==84
+          assert d['original_Historical_only_frozen_checkpoints']==54
+          assert d['no_SSP_fitting'] is True
+          for file,n in [('v563_12_original_event_day_skill_cases.csv',12),
+                         ('v563_three_GCM_event_day_skill_summaries.csv',3)]:
+              with (p/file).open() as f:assert len(list(csv.DictReader(f)))==n
+          print((p/'E1_v563_precision_tradeoff_results.md').read_text())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v563-original-three-GCM-4x-vs-1x-3day-event-precision-recall
+          path: outputs/v563_original_event_day_skill/
+          retention-days: 30
+          if-no-files-found: warn

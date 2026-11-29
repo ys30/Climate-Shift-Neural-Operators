@@ -6,6 +6,12 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 > Status: **CMIP6 E1 historical-only frozen-model experiments and multi-GCM evaluation completed through v5.38**. These are reproducible model-to-model comparisons on simulated daily-mean TAS, not observed heatwave/heat-health forecasts or independent climate projections. Earlier sections below document historical development stages and may be superseded by the latest verified evidence.
 
+## E1 v5.59–v5.60: four verified physical continuity figures and manuscript captions
+
+[**v5.59 four-figure workflow succeeded #46232836068**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068) · [download four source-frozen paper figures, 12 repeated condition pairs, 3 independent GCM summaries and manifest](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46232836068/artifacts/15298966619) · [**v5.60 manuscript-ready Results, figure captions and precise metric definitions**](docs/E1_V560_THREE_GCM_PHYSICAL_CONTINUITY_RESULTS_AND_CAPTIONS.md).
+
+**Physical metrics** derived from the original 91-day simulated daily-mean TAS forecasts show standard FNO1× exceeds Persistence in (i) strictly overlapping qualifying forecast hot-run splitting and (ii) actual within-reference-episode forecast-cold interruptions, **each in 12/12 correlated GCM×year×SSP conditions**; forecast hot-day coverage within true hot episodes is lower in 12/12. The fourth figure illustrates why ±1-day **matching-graph candidate multiplicity must not be misinterpreted as physical splitting** (FNO candidate multi-link contrast negative in 10/12 repeated conditions). Figure bars depict *descriptive min–max across four correlated scenarios within each GCM*, not CIs; **only three climate-model members are independent**. Source original frozen provenance success: v5.56 #46231434416, 84 arm/seed rows, 54 checkpoint SHAs, no SSP fitting.
+
 ## E1 v5.56: three-GCM original-frozen physical interruption audit **VERIFIED SUCCESS**
 
 [**Successful joint source audit #46231434416**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46231434416) · [download immutable 84-source-row JSON, 12 correlated case contrasts and 3-GCM summary](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46231434416/artifacts/15298147320) · [v5.58 manuscript-ready three-GCM Results](docs/E1_V558_THREE_GCM_VERIFIED_PHYSICAL_GAPS_MANUSCRIPT_DRAFT.md).

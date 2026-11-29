@@ -1,18 +1,24 @@
 """E1 v5.56: three independent GCM frozen physical gap audit integrity."""
 import csv
 from copy import deepcopy
-import numpy as np
 import pytest
 from scripts.audit_cmip6_v556_three_gcm_physical_gaps import audit,save,SOURCES,FIELDS,STATUS
-from scripts.evaluate_cmip6_v553_awi_physical_splits import diagnostic
 
 def samples():
-    truth=np.full((91,1,3,3),290.,dtype=np.float32)
-    pred=truth.copy();truth[10:20,0,1,1]=310.
-    pred[10:14,0,1,1]=310.;pred[15:20,0,1,1]=310.
-    months=np.full(91,6,dtype=int);lat=np.array([26.,35.,43.])
-    p95=np.full((12,3,3),300.,dtype=np.float32)
-    m=diagnostic(pred,truth,months,p95,lat)
+    # Source audit is metadata-only: construct fixed physically valid records.
+    # Do not import torch-native AWI predictors in the independent audit tests.
+    m={
+        "area_weighted_observed_episodes":15.0,
+        "physical_strict_split_fraction":0.20,
+        "physical_internal_gap_fraction":0.28,
+        "physical_internal_gap_days_per_observed_episode":0.45,
+        "physical_forecast_hot_coverage_on_reference_episode_days":0.75,
+        "strict_candidate_multi_link_fraction":0.20,
+        "relaxed_candidate_multi_link_fraction":0.35,
+        "relaxed_new_candidate_multi_link_fraction":0.15,
+        "strict_candidate_links_per_observed_episode":1.1,
+        "relaxed_candidate_links_per_observed_episode":1.45,
+    }
     out={}
     for name,(gcm,status,run) in SOURCES.items():
         rows=[]

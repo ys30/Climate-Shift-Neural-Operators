@@ -34,6 +34,9 @@ jobs:
       contents: read
     outputs:
       ready: ${{ steps.check.outputs.ready }}
+      awi_run_id: ${{ steps.check.outputs.awi_run_id }}
+      bcc_run_id: ${{ steps.check.outputs.bcc_run_id }}
+      cams_run_id: ${{ steps.check.outputs.cams_run_id }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -51,20 +54,31 @@ jobs:
           do
             workflow="${spec%%:*}"
             artifact="${spec#*:}"
-            if ! run_id="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"; then
-              echo "::warning::Cannot check $workflow yet; source replay remains BLOCKED."
+            # Do not silently select an old successful exporter if the latest
+            # run failed. Also pin one exact verified run for downstream download.
+            if ! response="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --limit 1 --json databaseId,status,conclusion,headSha)"; then
+              echo "::warning::Cannot query $workflow yet; source replay remains BLOCKED."
               ready=false
               continue
             fi
-            if [[ -z "$run_id" ]]; then
-              echo "::notice::WAITING_FOR_SOURCE: $workflow has no successful exporter run."
+            run_id="$(jq -r '.[0].databaseId // empty' <<< "$response")"
+            status="$(jq -r '.[0].status // empty' <<< "$response")"
+            conclusion="$(jq -r '.[0].conclusion // empty' <<< "$response")"
+            if [[ -z "$run_id" || "$status" != "completed" || "$conclusion" != "success" ]]; then
+              echo "::notice::WAITING_FOR_SOURCE: latest $workflow run is not a successful completed export."
               ready=false
               continue
             fi
-            if ! gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[].name' | grep -Fxq "$artifact"; then
-              echo "::notice::WAITING_FOR_SOURCE: $artifact not published in run $run_id."
+            if ! gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq "$artifact"; then
+              echo "::notice::WAITING_FOR_SOURCE: $artifact not available in run $run_id."
               ready=false
+              continue
             fi
+            case "$workflow" in
+              *awi-native*) echo "awi_run_id=$run_id" >> "$GITHUB_OUTPUT" ;;
+              *bcc-native*) echo "bcc_run_id=$run_id" >> "$GITHUB_OUTPUT" ;;
+              *cams-native*) echo "cams_run_id=$run_id" >> "$GITHUB_OUTPUT" ;;
+            esac
           done
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
           if [[ "$ready" == false ]]; then
@@ -81,6 +95,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      AWI_SOURCE_RUN: ${{ needs.check-input-artifacts.outputs.awi_run_id }}
+      BCC_SOURCE_RUN: ${{ needs.check-input-artifacts.outputs.bcc_run_id }}
+      CAMS_SOURCE_RUN: ${{ needs.check-input-artifacts.outputs.cams_run_id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -98,27 +115,23 @@ jobs:
           run-id: 46237399588
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: input/v565
-      - name: Download three complete independently successful original frozen forecast exports
+      - name: Download exactly preflight-approved original frozen exports
         shell: bash
         run: |
           set -euo pipefail
-          for gcm in AWI BCC CAMS; do
-            case "$gcm" in
-              AWI) workflow=e1-cmip6-v568-awi-native-export.yml
-                   artifact=e1-v568-AWI-native-daily-original-frozen-replay ;;
-              BCC) workflow=e1-cmip6-v568-bcc-native-export.yml
-                   artifact=e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed ;;
-              CAMS) workflow=e1-cmip6-v568-cams-native-export.yml
-                    artifact=e1-v568-CAMS-native-daily-original-frozen-replay ;;
-            esac
-            run_id="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          for spec in \
+            "AWI:$AWI_SOURCE_RUN:e1-v568-AWI-native-daily-original-frozen-replay" \
+            "BCC:$BCC_SOURCE_RUN:e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed" \
+            "CAMS:$CAMS_SOURCE_RUN:e1-v568-CAMS-native-daily-original-frozen-replay"
+          do
+            IFS=: read -r gcm run_id artifact <<< "$spec"
             if [[ -z "$run_id" ]]; then
-              echo "::error::BLOCKED: no successful original $gcm native source exporter run ($workflow)."
+              echo "::error::Missing preflight-pinned $gcm run ID."
               exit 1
             fi
             mkdir -p "input/$gcm"
             gh run download "$run_id" --repo "$GH_REPO" --name "$artifact" --dir "input/$gcm"
-            echo "$gcm original native export run $run_id"
+            echo "$gcm original artifact downloaded from verified run $run_id"
           done
       - name: Require exact v5.65 original 84 per-seed weighted confusion matrix replay at 0 K
         run: |

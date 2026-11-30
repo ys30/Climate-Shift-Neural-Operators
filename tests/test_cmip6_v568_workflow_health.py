@@ -1,0 +1,31 @@
+"""Synthetic GitHub Actions snapshots only, never evidence of a real run."""
+from scripts.report_cmip6_v568_workflow_health import summarize, WORKFLOWS
+
+def test_no_runs_must_not_be_success():
+    result=summarize({})
+    assert len(result["workflows"])==6
+    assert all(r["status"]=="NO_RUN_FOUND" for r in result["workflows"].values())
+    assert result["all_source_exporters_success"] is False
+    assert result["zero_offset_84row_verified"] is False
+
+def test_only_three_exporter_successes_do_not_prove_84row_replay():
+    snapshot={
+        label:[{"databaseId":100+i,"status":"completed","conclusion":"success",
+                "createdAt":"2026-11-30T01:00:00Z","url":"https://example.invalid"}]
+        for i,label in enumerate(("AWI_daily_export","BCC_daily_export","CAMS_daily_export"))
+    }
+    result=summarize(snapshot)
+    assert result["all_source_exporters_success"] is True
+    assert result["zero_offset_84row_verified"] is False
+    assert result["zero_offset_84row_workflow_success"] is False
+
+def test_latest_failed_run_not_hidden_by_older_success():
+    snapshot={"AWI_daily_export":[
+        {"databaseId":10,"status":"completed","conclusion":"success",
+         "createdAt":"2026-11-29T00:00:00Z"},
+        {"databaseId":20,"status":"completed","conclusion":"failure",
+         "createdAt":"2026-11-30T00:00:00Z"}]}
+    result=summarize(snapshot)
+    assert result["workflows"]["AWI_daily_export"]["run_id"]==20
+    assert result["workflows"]["AWI_daily_export"]["conclusion"]=="failure"
+    assert result["all_source_exporters_success"] is False

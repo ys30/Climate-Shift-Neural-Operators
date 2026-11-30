@@ -24,11 +24,15 @@ def summarize(snapshot):
            "zero_offset_84row_verified": False}
     for label, filename in WORKFLOWS.items():
         entries = snapshot.get(label, [])
+        query_error = None
+        if isinstance(entries, dict) and entries.get("query_failed") is True:
+            query_error = str(entries.get("query_error", "GitHub Actions query failed"))[:2000]
+            entries = entries.get("runs", [])
         if not isinstance(entries, list):
-            raise ValueError(f"Non-list workflow results: {label}")
+            raise ValueError(f"Invalid workflow results: {label}")
         entries = sorted(entries, key=lambda r: r.get("createdAt", ""), reverse=True)
         latest = entries[0] if entries else None
-        status = "NO_RUN_FOUND" if latest is None else latest.get("status", "unknown")
+        status = ("QUERY_FAILED" if query_error else "NO_RUN_FOUND") if latest is None else latest.get("status", "unknown")
         conclusion = None if latest is None else latest.get("conclusion")
         out["workflows"][label] = {
             "workflow_filename": filename,
@@ -38,6 +42,7 @@ def summarize(snapshot):
             "url": None if latest is None else latest.get("url"),
             "created_at": None if latest is None else latest.get("createdAt"),
             "source_sha": None if latest is None else latest.get("headSha"),
+            "query_error": query_error,
             "action_required": (
                 "Run the source exporter or inspect its failed job log"
                 if label in ("AWI_daily_export","BCC_daily_export","CAMS_daily_export")

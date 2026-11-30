@@ -22,6 +22,11 @@ GCM_SOURCE_MODELS={
     "CAMS":"CAMS-CSM1-0",
 }
 EXPORT_GCM_LABELS={"AWI":"AWI","BCC":"BCC-CSM2-MR","CAMS":"CAMS"}
+EXPORT_MANIFEST_FILES={
+    "AWI":"v568_AWI_daily_export_manifest.json",
+    "BCC":"v568_BCC_native_daily_export_manifest.json",
+    "CAMS":"v568_CAMS_daily_export_manifest.json",
+}
 CONDITIONS={(y,s) for y in (2040,2050) for s in ("ssp245","ssp585")}
 
 def digest(path):
@@ -70,7 +75,7 @@ def gate_original_source(audit):
     return dict(zip(keys,rows))
 
 def replay_one(gcm,root,original):
-    manifest_path=root/f"v568_{gcm}_daily_export_manifest.json"
+    manifest_path=root/EXPORT_MANIFEST_FILES[gcm]
     meta=json.loads(manifest_path.read_text())
     if (meta.get("GCM")!=EXPORT_GCM_LABELS[gcm] or meta.get("original_historical_only_checkpoints")!=18
         or len(meta.get("checkpoint_sha",{}))!=18

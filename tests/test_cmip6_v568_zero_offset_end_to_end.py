@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scripts.cmip6_v568_threshold_kernel import event_confusion
 from scripts.audit_cmip6_v568_zero_offset_against_v565 import (
-    run, digest, CONDITIONS, GCMS
+    run, digest, CONDITIONS, GCMS, EXPORT_GCM_LABELS
 )
 
 def build_synthetic_fixture(root, *, corrupt=False):
@@ -62,7 +62,7 @@ def build_synthetic_fixture(root, *, corrupt=False):
                                 "TN_area":op.tn,"true_positive_rate":op.recall,
                                 "precision":op.precision,"false_positive_rate":op.fpr})
         (d/f"v568_{g}_daily_export_manifest.json").write_text(json.dumps({
-            "GCM":g,"original_historical_only_checkpoints":18,
+            "GCM":EXPORT_GCM_LABELS[g],"original_historical_only_checkpoints":18,
             "checkpoint_sha":{str(i):"synthetic" for i in range(18)},
             "calibration_performed":False,"ssp_fitted":False,"cases":cases
         }))
@@ -101,4 +101,13 @@ def test_source_archive_sha_drift_blocks_release(tmp_path):
     target=next(paths["AWI"].glob("*.npz"))
     target.write_bytes(target.read_bytes()+b"unauthorized append")
     with pytest.raises(ValueError,match="archive SHA changed"):
+        run(audit,paths,tmp_path/"result.json")
+
+def test_wrong_bcc_gcm_source_identity_fails_closed(tmp_path):
+    audit,paths=build_synthetic_fixture(tmp_path)
+    path=paths["BCC"]/"v568_BCC_daily_export_manifest.json"
+    data=json.loads(path.read_text())
+    data["GCM"]="BCC"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError,match="source gates"):
         run(audit,paths,tmp_path/"result.json")

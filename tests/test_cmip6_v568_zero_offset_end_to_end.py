@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scripts.cmip6_v568_threshold_kernel import event_confusion
 from scripts.audit_cmip6_v568_zero_offset_against_v565 import (
-    run, digest, CONDITIONS, GCMS, EXPORT_GCM_LABELS
+    run, digest, CONDITIONS, GCMS, EXPORT_GCM_LABELS, EXPORT_MANIFEST_FILES
 )
 
 def build_synthetic_fixture(root, *, corrupt=False):
@@ -61,7 +61,7 @@ def build_synthetic_fixture(root, *, corrupt=False):
                                 "TP_area":op.tp,"FP_area":op.fp,"FN_area":op.fn,
                                 "TN_area":op.tn,"true_positive_rate":op.recall,
                                 "precision":op.precision,"false_positive_rate":op.fpr})
-        (d/f"v568_{g}_daily_export_manifest.json").write_text(json.dumps({
+        (d/EXPORT_MANIFEST_FILES[g]).write_text(json.dumps({
             "GCM":EXPORT_GCM_LABELS[g],"original_historical_only_checkpoints":18,
             "checkpoint_sha":{str(i):"synthetic" for i in range(18)},
             "calibration_performed":False,"ssp_fitted":False,"cases":cases
@@ -105,7 +105,7 @@ def test_source_archive_sha_drift_blocks_release(tmp_path):
 
 def test_wrong_bcc_gcm_source_identity_fails_closed(tmp_path):
     audit,paths=build_synthetic_fixture(tmp_path)
-    path=paths["BCC"]/"v568_BCC_daily_export_manifest.json"
+    path=paths["BCC"]/EXPORT_MANIFEST_FILES["BCC"]
     data=json.loads(path.read_text())
     data["GCM"]="BCC"
     path.write_text(json.dumps(data))

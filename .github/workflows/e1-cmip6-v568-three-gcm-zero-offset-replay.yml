@@ -26,10 +26,56 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-input-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check exact exporter artifact availability without claiming experiment results
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          ready=true
+          for spec in \
+            'e1-cmip6-v568-awi-native-export.yml:e1-v568-AWI-native-daily-original-frozen-replay' \
+            'e1-cmip6-v568-bcc-native-export.yml:e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed' \
+            'e1-cmip6-v568-cams-native-export.yml:e1-v568-CAMS-native-daily-original-frozen-replay'
+          do
+            workflow="${spec%%:*}"
+            artifact="${spec#*:}"
+            if ! run_id="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"; then
+              echo "::warning::Cannot check $workflow yet; source replay remains BLOCKED."
+              ready=false
+              continue
+            fi
+            if [[ -z "$run_id" ]]; then
+              echo "::notice::WAITING_FOR_SOURCE: $workflow has no successful exporter run."
+              ready=false
+              continue
+            fi
+            if ! gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[].name' | grep -Fxq "$artifact"; then
+              echo "::notice::WAITING_FOR_SOURCE: $artifact not published in run $run_id."
+              ready=false
+            fi
+          done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [[ "$ready" == false ]]; then
+            echo "::notice::Three-GCM audit skipped until all 3 original frozen exports are successful and available."
+          fi
+
   replay-source:
-    # A failed upstream exporter cannot provide a source-verified artifact.
-    # Keep manual/push audits available, but skip failed workflow_run events.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    needs: check-input-artifacts
+    # Source-missing is a skip, never a false scientific success or a failing
+    # audit; actual replay mismatches still FAIL the workflow.
+    if: ${{ needs.check-input-artifacts.outputs.ready == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

@@ -14,6 +14,14 @@ import numpy as np
 from scripts.cmip6_v568_threshold_kernel import event_confusion
 
 GCMS=("AWI","BCC","CAMS")
+# Source exporters preserve source-specific original identifiers. Never infer
+# model identity from a filename; pin the exact frozen GCM source model names.
+GCM_SOURCE_MODELS={
+    "AWI":"AWI-CM-1-1-MR",
+    "BCC":"BCC-CSM2-MR",
+    "CAMS":"CAMS-CSM1-0",
+}
+EXPORT_GCM_LABELS={"AWI":"AWI","BCC":"BCC-CSM2-MR","CAMS":"CAMS"}
 CONDITIONS={(y,s) for y in (2040,2050) for s in ("ssp245","ssp585")}
 
 def digest(path):
@@ -64,7 +72,7 @@ def gate_original_source(audit):
 def replay_one(gcm,root,original):
     manifest_path=root/f"v568_{gcm}_daily_export_manifest.json"
     meta=json.loads(manifest_path.read_text())
-    if (meta.get("GCM")!=gcm or meta.get("original_historical_only_checkpoints")!=18
+    if (meta.get("GCM")!=EXPORT_GCM_LABELS[gcm] or meta.get("original_historical_only_checkpoints")!=18
         or len(meta.get("checkpoint_sha",{}))!=18
         or meta.get("calibration_performed") is not False
         or meta.get("ssp_fitted") is not False

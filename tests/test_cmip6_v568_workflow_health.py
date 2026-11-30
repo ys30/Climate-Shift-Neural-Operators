@@ -29,3 +29,17 @@ def test_latest_failed_run_not_hidden_by_older_success():
     assert result["workflows"]["AWI_daily_export"]["run_id"]==20
     assert result["workflows"]["AWI_daily_export"]["conclusion"]=="failure"
     assert result["all_source_exporters_success"] is False
+
+def test_query_failure_is_not_a_missing_run_or_a_success():
+    result=summarize({
+        "CAMS_daily_export":{
+            "query_failed":True,
+            "query_error":"GitHub API access denied",
+            "runs":[],
+        }
+    })
+    row=result["workflows"]["CAMS_daily_export"]
+    assert row["status"]=="QUERY_FAILED"
+    assert row["query_error"]=="GitHub API access denied"
+    assert result["all_source_exporters_success"] is False
+    assert result["zero_offset_84row_verified"] is False

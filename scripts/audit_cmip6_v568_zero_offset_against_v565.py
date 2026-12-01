@@ -132,8 +132,14 @@ def replay_one(gcm,root,original):
         raise ValueError("Expected 28 original forecast arms per independent GCM")
     return results,max_differences
 
-def run(audit_path,paths,output):
+def run(audit_path,paths,output,source_run_ids=None):
     audit=json.loads(Path(audit_path).read_text())
+    if source_run_ids is not None:
+        if (set(source_run_ids)!=set(GCMS) or any(
+            type(source_run_ids[g]) is not int or source_run_ids[g] <= 0
+            for g in GCMS
+        )):
+            raise ValueError("Source run ID attestation requires three positive integer IDs")
     original=gate_original_source(audit)
     result=[]
     by_gcm={}
@@ -167,6 +173,7 @@ def run(audit_path,paths,output):
          "historical_calibration_verified":False,
          "original_source_replay_differences_by_GCM":by_gcm,
          "verified_source_fingerprints":source_fingerprints,
+         "source_export_run_ids":source_run_ids,
          "rows":result}
     dest=Path(output)
     if dest.exists():
@@ -180,9 +187,18 @@ def main():
     p.add_argument("--audit-v565",required=True)
     for g in GCMS:p.add_argument("--"+g.lower()+"-dir",required=True)
     p.add_argument("--output",required=True)
+    for g in GCMS:
+        p.add_argument("--"+g.lower()+"-source-run-id",type=int)
     a=p.parse_args()
+    ids={g:getattr(a,g.lower()+"_source_run_id") for g in GCMS}
+    if any(v is not None for v in ids.values()):
+        if not all(v is not None for v in ids.values()):
+            p.error("All three --*-source-run-id values must be supplied together")
+    else:
+        ids=None
     out=run(a.audit_v565,
-            {g:getattr(a,g.lower()+"_dir") for g in GCMS},a.output)
+            {g:getattr(a,g.lower()+"_dir") for g in GCMS},a.output,
+            source_run_ids=ids)
     print(json.dumps({"status":out["status"],"rows":len(out["rows"]),
                       "calibration_performed":False},indent=2))
 

@@ -1,0 +1,112 @@
+name: E1 v5.68 source-verified exploratory fixed offset grid
+
+on:
+  workflow_run:
+    workflows:
+      - E1 v5.68 three GCM zero-offset original 84-row source replay gate
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v568-source-verified-descriptive-grid
+  cancel-in-progress: false
+
+jobs:
+  descriptive-sweep:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install NumPy-only exploratory analysis dependencies
+        run: python -m pip install -e '.[test]'
+      - name: Run complete 372-row synthetic source-gated sweep tests
+        run: |
+          python -m pytest -q tests/test_cmip6_v568_zero_offset_audit_gates.py tests/test_cmip6_v568_zero_offset_end_to_end.py tests/test_cmip6_v568_fixed_grid_sweep.py
+      - name: Require verified zero-offset gate artifact from EXACT successful trigger run
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-3GCM-84-original-native-source-zero-offset-VERIFIED
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/verified
+      - name: Require exact original v5.65 source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v565-three-GCM-original-frozen-native-3day-TP-FP-FN-TN-FPR
+          run-id: 46237399588
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/v565
+      - name: Independently check source-audit lineage before loading future arrays
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.audit_cmip6_v568_zero_offset_against_v565 import digest
+          d=json.loads(Path("input/verified/v568_verified_84row_original_zero_offset_replay.json").read_text())
+          assert d["status"]=="v568_3GCM_84_original_zero_offset_weighted_confusion_SOURCE_REPLAY_PASS"
+          assert d["source_verified_rows"]==84 and len(d["rows"])==84
+          assert d["offset_kelvin"]==0.0 and d["calibration_performed"] is False
+          assert d["original_v565_sha256"]==digest("input/v565/v565_original_three_GCM_weighted_confusion.json")
+          PY
+      - name: Download source-replayed daily Kelvin predictions for all three GCMs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for gcm in AWI BCC CAMS; do
+            case "$gcm" in
+              AWI) workflow=e1-cmip6-v568-awi-native-export.yml
+                   artifact=e1-v568-AWI-native-daily-original-frozen-replay ;;
+              BCC) workflow=e1-cmip6-v568-bcc-native-export.yml
+                   artifact=e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed ;;
+              CAMS) workflow=e1-cmip6-v568-cams-native-export.yml
+                    artifact=e1-v568-CAMS-native-daily-original-frozen-replay ;;
+            esac
+            run_id="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+            if [[ -z "$run_id" ]]; then
+              echo "::error::No successful original $gcm source run; no exploratory sweep allowed"
+              exit 1
+            fi
+            gh run download "$run_id" --repo "$GH_REPO" --name "$artifact" --dir "input/$gcm"
+          done
+      - name: Reconfirm original 84 source rates then compute ALL five fixed offsets
+        run: |
+          python -m scripts.sweep_cmip6_v568_verified_fixed_offsets \
+            --audit-v565 input/v565/v565_original_three_GCM_weighted_confusion.json \
+            --awi-dir input/AWI \
+            --bcc-dir input/BCC \
+            --cams-dir input/CAMS \
+            --output-dir outputs/v568_exploratory_fixed_grid
+      - name: Verify no SSP-driven threshold choice or Historical calibration occurred
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          f=Path("outputs/v568_exploratory_fixed_grid/v568_fixed_grid_exploratory_manifest.json")
+          d=json.loads(f.read_text())
+          assert d["analysis_classification"]=="EXPLORATORY_FIXED_GRID_NOT_CALIBRATION"
+          assert d["original_zero_offset_rows_verified"]==84
+          assert d["n_rows"]==372 and d["independent_GCM_count"]==3
+          assert d["correlated_year_SSP_conditions"]==12
+          assert d["fixed_predeclared_offsets_K"]==[-1.0,-0.5,0.0,0.5,1.0]
+          assert d["future_SSP_offset_selection_performed"] is False
+          assert d["historical_only_calibration_performed"] is False
+          print("Descriptive fixed grid only; no SSP-informed offset selection.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: e1-v568-original-84-verified-exploratory-372-fixed-grid
+          path: outputs/v568_exploratory_fixed_grid/
+          retention-days: 30
+          if-no-files-found: error

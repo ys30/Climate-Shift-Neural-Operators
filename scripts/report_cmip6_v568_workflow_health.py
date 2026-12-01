@@ -52,12 +52,16 @@ def summarize(snapshot):
         }
     out["all_source_exporters_success"] = all(
         out["workflows"][key]["conclusion"] == "success"
+        and out["workflows"][key]["status"] == "completed"
+        and out["workflows"][key]["query_error"] is None
         for key in ("AWI_daily_export","BCC_daily_export","CAMS_daily_export")
     )
     # Success of the workflow is only a PRECONDITION; actual 84-row certified
     # source replay remains gated on the verified uploaded audit artifact.
     out["zero_offset_84row_workflow_success"] = (
         out["workflows"]["84row_zero_offset"]["conclusion"] == "success"
+        and out["workflows"]["84row_zero_offset"]["status"] == "completed"
+        and out["workflows"]["84row_zero_offset"]["query_error"] is None
     )
     return out
 

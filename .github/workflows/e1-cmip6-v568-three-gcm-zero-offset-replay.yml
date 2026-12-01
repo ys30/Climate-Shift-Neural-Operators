@@ -47,6 +47,8 @@ jobs:
         run: |
           set -euo pipefail
           ready=true
+          mkdir -p outputs/v568_source_preflight
+          printf 'workflow\trun_id\tstatus\tconclusion\tartifact_available\n' > outputs/v568_source_preflight/exporters.tsv
           for spec in \
             'e1-cmip6-v568-awi-native-export.yml:e1-v568-AWI-native-daily-original-frozen-replay' \
             'e1-cmip6-v568-bcc-native-export.yml:e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed' \
@@ -59,6 +61,7 @@ jobs:
             if ! response="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --limit 1 --json databaseId,status,conclusion,headSha)"; then
               echo "::warning::Cannot query $workflow yet; source replay remains BLOCKED."
               ready=false
+              printf '%s\t\tQUERY_FAILED\t\tfalse\n' "$workflow" >> outputs/v568_source_preflight/exporters.tsv
               continue
             fi
             run_id="$(jq -r '.[0].databaseId // empty' <<< "$response")"
@@ -66,14 +69,17 @@ jobs:
             conclusion="$(jq -r '.[0].conclusion // empty' <<< "$response")"
             if [[ -z "$run_id" || "$status" != "completed" || "$conclusion" != "success" ]]; then
               echo "::notice::WAITING_FOR_SOURCE: latest $workflow run is not a successful completed export."
+              printf '%s\t%s\t%s\t%s\tfalse\n' "$workflow" "$run_id" "$status" "$conclusion" >> outputs/v568_source_preflight/exporters.tsv
               ready=false
               continue
             fi
             if ! gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq "$artifact"; then
               echo "::notice::WAITING_FOR_SOURCE: $artifact not available in run $run_id."
+              printf '%s\t%s\t%s\t%s\tfalse\n' "$workflow" "$run_id" "$status" "$conclusion" >> outputs/v568_source_preflight/exporters.tsv
               ready=false
               continue
             fi
+            printf '%s\t%s\t%s\t%s\ttrue\n' "$workflow" "$run_id" "$status" "$conclusion" >> outputs/v568_source_preflight/exporters.tsv
             case "$workflow" in
               *awi-native*) echo "awi_run_id=$run_id" >> "$GITHUB_OUTPUT" ;;
               *bcc-native*) echo "bcc_run_id=$run_id" >> "$GITHUB_OUTPUT" ;;
@@ -84,6 +90,31 @@ jobs:
           if [[ "$ready" == false ]]; then
             echo "::notice::Three-GCM audit skipped until all 3 original frozen exports are successful and available."
           fi
+          READY="$ready" python - <<'PY'
+          import csv,json,os
+          from pathlib import Path
+          path=Path("outputs/v568_source_preflight/exporters.tsv")
+          with path.open() as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          if len(rows)!=3:
+              raise SystemExit("Expected exactly 3 independently checked exporter sources")
+          result={
+              "schema":"v568_three_gcm_export_preflight_v1",
+              "status":"READY_FOR_84_ROW_REPLAY" if os.environ["READY"]=="true" else "BLOCKED_MISSING_VERIFIED_EXPORTS",
+              "scientific_source_replay_performed":False,
+              "verified_original_84_rows":False,
+              "exporters":rows,
+          }
+          (path.parent/"source_readiness.json").write_text(json.dumps(result,indent=2)+"\n")
+          PY
+      - name: Upload source readiness including exact blocked GCMs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v568-three-gcm-source-readiness-NOT-scientific-verification
+          path: outputs/v568_source_preflight/
+          retention-days: 30
+          if-no-files-found: warn
 
   replay-source:
     needs: check-input-artifacts

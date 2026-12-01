@@ -85,6 +85,7 @@ def replay_one(gcm,root,original):
         or {(r["year"],r["scenario"]) for r in meta["cases"]}!=CONDITIONS):
         raise ValueError("Native replay manifest missing original frozen source gates")
     results=[]
+    max_differences={"weighted_area":0.0,"rates":0.0}
     for info in meta["cases"]:
         y,s=info["year"],info["scenario"]
         archive=root/info["archive"]
@@ -117,22 +118,30 @@ def replay_one(gcm,root,original):
                     ("FN_area",measured.fn),("TN_area",measured.tn),
                     ("true_positive_rate",measured.recall),
                     ("precision",measured.precision),("false_positive_rate",measured.fpr)):
+                    rate=source_field in ("true_positive_rate","precision","false_positive_rate")
                     close(calc,old[source_field],f"{gcm}/{y}/{s}/{key}/{source_field}",
-                          is_rate=source_field in (
-                              "true_positive_rate","precision","false_positive_rate"))
+                          is_rate=rate)
+                    group="rates" if rate else "weighted_area"
+                    max_differences[group]=max(max_differences[group],
+                                               abs(float(calc)-float(old[source_field])))
                 results.append({"gcm":gcm,"year":y,"scenario":s,
                                 "model":model,"historical_multiplier":weight,
                                 "seed":seed,"zero_offset_source_verified":True})
     if len(results)!=28:
         raise ValueError("Expected 28 original forecast arms per independent GCM")
-    return results
+    return results,max_differences
 
 def run(audit_path,paths,output):
     audit=json.loads(Path(audit_path).read_text())
     original=gate_original_source(audit)
     result=[]
+    by_gcm={}
     for g in GCMS:
-        result.extend(replay_one(g,Path(paths[g]),original))
+        rows,differences=replay_one(g,Path(paths[g]),original)
+        result.extend(rows)
+        by_gcm[g]={"verified_original_arms":len(rows),
+                   "maximum_absolute_weighted_area_difference":differences["weighted_area"],
+                   "maximum_absolute_rate_difference":differences["rates"]}
     if len(result)!=84:
         raise ValueError("Missing original 84 frozen source replay arms")
     out={"status":"v568_3GCM_84_original_zero_offset_weighted_confusion_SOURCE_REPLAY_PASS",
@@ -141,6 +150,7 @@ def run(audit_path,paths,output):
          "source_verified_rows":84,"offset_kelvin":0.0,
          "no_new_model_training":True,"calibration_performed":False,
          "historical_calibration_verified":False,
+         "original_source_replay_differences_by_GCM":by_gcm,
          "rows":result}
     dest=Path(output)
     if dest.exists():

@@ -15,6 +15,7 @@ WORKFLOWS = {
     "BCC_daily_export": "e1-cmip6-v568-bcc-native-export.yml",
     "CAMS_daily_export": "e1-cmip6-v568-cams-native-export.yml",
     "84row_zero_offset": "e1-cmip6-v568-three-gcm-zero-offset-replay.yml",
+    "372row_fixed_offsets": "e1-cmip6-v568-exploratory-fixed-grid.yml",
 }
 
 def summarize(snapshot):

@@ -7,15 +7,19 @@ import pytest
 from scripts.sweep_cmip6_v568_verified_fixed_offsets import (
     sweep, OFFSETS_K, STATUS,
 )
+from scripts.audit_cmip6_v568_zero_offset_against_v565 import run as verify_84
 from test_cmip6_v568_zero_offset_end_to_end import build_synthetic_fixture
 
 def test_source_verified_fixed_grid_is_descriptive_not_calibrated(tmp_path):
     audit,dirs=build_synthetic_fixture(tmp_path)
     output=tmp_path/"grid"
-    report=sweep(audit,dirs,output)
+    attestation=tmp_path/"verified84.json"
+    verify_84(audit,dirs,attestation)
+    report=sweep(audit,dirs,output,verified_report=attestation)
     assert report["status"]==STATUS
     assert report["n_rows"]==372
     assert report["original_zero_offset_rows_verified"]==84
+    assert report["source_attestation_enforced"] is True
     assert report["future_SSP_offset_selection_performed"] is False
     assert report["historical_only_calibration_performed"] is False
     assert report["fixed_predeclared_offsets_K"]==list(OFFSETS_K)
@@ -25,7 +29,7 @@ def test_source_verified_fixed_grid_is_descriptive_not_calibrated(tmp_path):
     assert len([r for r in rows if r["model"]=="persistence"])==12
     assert len({(r["gcm"],r["year"],r["scenario"]) for r in rows})==12
     with pytest.raises(FileExistsError):
-        sweep(audit,dirs,output)
+        sweep(audit,dirs,output,verified_report=attestation)
 
 def test_source_mismatch_blocks_all_future_offset_results(tmp_path):
     audit,dirs=build_synthetic_fixture(tmp_path,corrupt=True)
@@ -42,4 +46,28 @@ def test_missing_frozen_case_blocks_all_future_offset_results(tmp_path):
     file.write_text(json.dumps(data))
     with pytest.raises(ValueError,match="source gates"):
         sweep(audit,dirs,tmp_path/"grid")
+    assert not (tmp_path/"grid").exists()
+
+def test_downstream_attestation_rejects_modified_manifest_even_with_valid_npz(tmp_path):
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    attestation=tmp_path/"verified84.json"
+    verify_84(audit,dirs,attestation)
+    path=dirs["BCC"]/"v568_BCC_native_daily_export_manifest.json"
+    data=json.loads(path.read_text())
+    data["diagnostic_note"]="added after original 84-row source verification"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError,match="differ from 84-row attestation"):
+        sweep(audit,dirs,tmp_path/"grid",verified_report=attestation)
+    assert not (tmp_path/"grid").exists()
+
+def test_downstream_attestation_rejects_replaced_source_archive(tmp_path):
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    attestation=tmp_path/"verified84.json"
+    verify_84(audit,dirs,attestation)
+    manifest=dirs["AWI"]/"v568_AWI_daily_export_manifest.json"
+    data=json.loads(manifest.read_text())
+    data["cases"][0]["sha256"]="0"*64
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError,match="differ from 84-row attestation"):
+        sweep(audit,dirs,tmp_path/"grid",verified_report=attestation)
     assert not (tmp_path/"grid").exists()

@@ -113,6 +113,7 @@ jobs:
         run: |
           python -m scripts.sweep_cmip6_v568_verified_fixed_offsets \
             --audit-v565 input/v565/v565_original_three_GCM_weighted_confusion.json \
+            --verified-84row-attestation input/verified/v568_verified_84row_original_zero_offset_replay.json \
             --awi-dir input/AWI \
             --bcc-dir input/BCC \
             --cams-dir input/CAMS \
@@ -126,6 +127,8 @@ jobs:
           d=json.loads(f.read_text())
           assert d["analysis_classification"]=="EXPLORATORY_FIXED_GRID_NOT_CALIBRATION"
           assert d["original_zero_offset_rows_verified"]==84
+          assert d["source_attestation_enforced"] is True
+          assert len(d["verified_84row_attestation_sha256"])==64
           assert d["n_rows"]==372 and d["independent_GCM_count"]==3
           assert d["correlated_year_SSP_conditions"]==12
           assert d["fixed_predeclared_offsets_K"]==[-1.0,-0.5,0.0,0.5,1.0]

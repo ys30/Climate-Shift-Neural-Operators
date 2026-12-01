@@ -86,3 +86,25 @@ def test_direct_python_api_cannot_bypass_84row_source_attestation(tmp_path):
     with pytest.raises(ValueError,match="attestation required"):
         sweep(audit,dirs,tmp_path/"grid")
     assert not (tmp_path/"grid").exists()
+
+def test_zero_predicted_events_have_undefined_not_zero_or_nan_precision():
+    from scripts.cmip6_v568_threshold_kernel import OperatingPoint
+    from scripts.sweep_cmip6_v568_verified_fixed_offsets import safe_precision
+    no_prediction=OperatingPoint(tp=0.0,fp=0.0,fn=3.0,tn=100.0)
+    assert safe_precision(no_prediction) is None
+    assert no_prediction.recall==0.0 and no_prediction.fpr==0.0
+    assert safe_precision(OperatingPoint(tp=2.0,fp=0.0,fn=1.0,tn=100.0))==1.0
+    assert safe_precision(OperatingPoint(tp=1.0,fp=1.0,fn=2.0,tn=99.0))==0.5
+
+def test_undefined_precision_serializes_to_empty_csv_not_nan(tmp_path):
+    import csv
+    from scripts.cmip6_v568_threshold_kernel import OperatingPoint
+    from scripts.sweep_cmip6_v568_verified_fixed_offsets import safe_precision
+    target=tmp_path/"rows.csv"
+    with target.open("w",newline="") as f:
+        writer=csv.DictWriter(f,fieldnames=["precision","recall","fpr"])
+        writer.writeheader()
+        op=OperatingPoint(0.0,0.0,3.0,100.0)
+        writer.writerow({"precision":safe_precision(op),"recall":op.recall,"fpr":op.fpr})
+    row=next(csv.DictReader(target.open()))
+    assert row=={"precision":"","recall":"0.0","fpr":"0.0"}

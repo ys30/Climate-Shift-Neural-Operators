@@ -1,0 +1,76 @@
+name: E1 v5.68 explicitly dispatch three original frozen GCM exports
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/e1-cmip6-v568-dispatch-three-source-exports.yml'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: e1-v568-three-source-export-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Dispatch all three original frozen native daily TAS exporters
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p outputs/v568_dispatch
+          printf 'gcm\tworkflow\tdispatch_command_succeeded\n' > outputs/v568_dispatch/dispatch.tsv
+          failed=false
+          for spec in \
+            'AWI:e1-cmip6-v568-awi-native-export.yml' \
+            'BCC:e1-cmip6-v568-bcc-native-export.yml' \
+            'CAMS:e1-cmip6-v568-cams-native-export.yml'
+          do
+            gcm="${spec%%:*}"
+            workflow="${spec#*:}"
+            if gh workflow run "$workflow" --repo "$GH_REPO" --ref main; then
+              printf '%s\t%s\ttrue\n' "$gcm" "$workflow" >> outputs/v568_dispatch/dispatch.tsv
+              echo "::notice::$gcm original exporter dispatched; scientific results NOT verified."
+            else
+              printf '%s\t%s\tfalse\n' "$gcm" "$workflow" >> outputs/v568_dispatch/dispatch.tsv
+              echo "::error::Could not dispatch $gcm original exporter."
+              failed=true
+            fi
+          done
+          DISPATCH_FAILED="$failed" python - <<'PY'
+          import csv,json,os
+          from pathlib import Path
+          root=Path("outputs/v568_dispatch")
+          with (root/"dispatch.tsv").open() as f:
+              rows=list(csv.DictReader(f,delimiter="\t"))
+          if len(rows)!=3:
+              raise SystemExit("Three exporter dispatch attempts required")
+          report={
+              "schema":"v568_three_original_gcm_dispatch_v1",
+              "status":"ALL_DISPATCH_REQUESTS_ACCEPTED" if os.environ["DISPATCH_FAILED"]=="false" else "SOME_DISPATCH_REQUESTS_FAILED",
+              "scientific_source_export_verified":False,
+              "original_84row_replay_verified":False,
+              "fixed_372row_sweep_verified":False,
+              "dispatched":[row for row in rows],
+              "next_gate":"Each exporter must finish successfully with its exact original artifact; only then may the 84-row source replay gate issue VERIFIED evidence.",
+          }
+          (root/"dispatch_report.json").write_text(json.dumps(report,indent=2)+"\n")
+          PY
+          if [[ "$failed" == true ]]; then exit 1; fi
+      - name: Archive dispatch request evidence, never scientific PASS
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v568-three-GCM-source-dispatch-NOT-results
+          path: outputs/v568_dispatch/
+          retention-days: 30
+          if-no-files-found: warn

@@ -77,10 +77,19 @@ def diagnose(audit_path, folders, output_dir):
                     summary["strict_original_gate_failed"]=fail
                     # Compare original reconstructed reference positives and
                     # direct reference event-day totals, not just one TP.
+                    # Legacy real source records include explicit reference
+                    # areas; minimal synthetic fixtures store only the four
+                    # confusion cells. Both representations must agree.
+                    original_positive=previous.get(
+                        "observed_positive_area",
+                        previous["TP_area"]+previous["FN_area"])
+                    original_negative=previous.get(
+                        "non_event_reference_area",
+                        previous["FP_area"]+previous["TN_area"])
                     summary["delta_observed_positive_area"]=(
-                        actual.tp+actual.fn-previous["observed_positive_area"])
+                        actual.tp+actual.fn-original_positive)
                     summary["delta_non_event_reference_area"]=(
-                        actual.fp+actual.tn-previous["non_event_reference_area"])
+                        actual.fp+actual.tn-original_negative)
                     groups[gcm]["rows"]+=1
                     groups[gcm]["outside_strict_tolerance"]+=int(fail)
                     groups[gcm]["max_abs_TP_area_difference"]=max(

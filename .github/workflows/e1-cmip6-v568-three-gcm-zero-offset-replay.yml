@@ -73,7 +73,13 @@ jobs:
               ready=false
               continue
             fi
-            if ! gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name' | grep -Fxq "$artifact"; then
+            if ! artifact_names="$(gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')"; then
+              echo "::warning::QUERY_FAILED: cannot inspect source artifacts in $workflow run $run_id."
+              printf '%s\t%s\tQUERY_FAILED\t%s\tfalse\n' "$workflow" "$run_id" "$conclusion" >> outputs/v568_source_preflight/exporters.tsv
+              ready=false
+              continue
+            fi
+            if ! grep -Fxq -- "$artifact" <<< "$artifact_names"; then
               echo "::notice::WAITING_FOR_SOURCE: $artifact not available in run $run_id."
               printf '%s\t%s\t%s\t%s\tfalse\n' "$workflow" "$run_id" "$status" "$conclusion" >> outputs/v568_source_preflight/exporters.tsv
               ready=false

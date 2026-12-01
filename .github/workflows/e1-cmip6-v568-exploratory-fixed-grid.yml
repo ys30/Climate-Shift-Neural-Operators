@@ -146,6 +146,7 @@ jobs:
           assert d["forecast_offset_semantics"]=="additive_kelvin_to_forecast_before_fixed_historical_p95"
           assert d["undefined_precision_policy"]=="null_when_no_predicted_qualified_event_days"
           assert d["monotone_recall_fpr_across_fixed_offsets_verified"] is True
+          assert d["fixed_reference_confusion_denominators_verified"] is True
           assert 0<=d["undefined_precision_rows"]<=372
           assert d["future_SSP_offset_selection_performed"] is False
           assert d["historical_only_calibration_performed"] is False

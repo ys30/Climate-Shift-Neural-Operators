@@ -122,3 +122,19 @@ def test_wrong_bcc_gcm_source_identity_fails_closed(tmp_path):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError,match="source gates"):
         run(audit,paths,tmp_path/"result.json")
+
+def test_misaligned_summer_target_months_block_source_replay(tmp_path):
+    audit,paths=build_synthetic_fixture(tmp_path)
+    manifest=paths["CAMS"]/EXPORT_MANIFEST_FILES["CAMS"]
+    data=json.loads(manifest.read_text())
+    case=data["cases"][0]
+    archive=paths["CAMS"]/case["archive"]
+    with np.load(archive,allow_pickle=False) as z:
+        arrays={key:z[key].copy() for key in z.files}
+    arrays["target_month"][28:31]=[7,6,7]  # same permitted months, wrong day sequence
+    np.savez_compressed(archive,**arrays)
+    case["sha256"]=digest(archive)
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError,match="geometry/threshold/date mismatch"):
+        run(audit,paths,tmp_path/"result.json")
+    assert not (tmp_path/"result.json").exists()

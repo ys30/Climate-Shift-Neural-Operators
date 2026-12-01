@@ -124,7 +124,13 @@ def export(gcm,frozen,row,sha,reference_2040,reference_2050,output_dir):
                         if pred.shape!=shape or not np.isfinite(pred).all():
                             raise ValueError("Invalid original frozen daily FNO prediction")
                         per_seed.append(event(pred,Y,months,p95,lat,3))
-                        arrays[f"fno_weight_{weight}_seed_{seed}_TAS_K"]=pred[:,0].astype(np.float32)
+                        # Retain the inference tensor's original dtype. The
+                        # archived event mask was evaluated BEFORE export;
+                        # forcing float32 here can flip a handful of native
+                        # pixels exactly at the strict Historical P95 border.
+                        # A lossy round-trip is not valid zero-offset replay.
+                        arrays[f"fno_weight_{weight}_seed_{seed}_TAS_K"]=np.array(
+                            pred[:,0],copy=True)
                     for metric in ("event_day_recall","event_day_precision"):
                         check_match(summarize(per_seed,metric),
                                     original["models"]["fno"][str(weight)][metric]["mean"],

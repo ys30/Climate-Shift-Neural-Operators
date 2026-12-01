@@ -67,6 +67,7 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
     if destination.exists():
         raise FileExistsError("Refuse to overwrite fixed-grid exploratory output")
     records=[]
+    undefined_precision_rows=0
     source_shas={}
     for gcm in GCMS:
         folder=Path(source_dirs[gcm])
@@ -103,6 +104,17 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
                                            offset_kelvin=offset,min_days=3)
                         if not np.isfinite(op.recall) or not np.isfinite(op.fpr):
                             raise ValueError("Undefined true-event rate; do not discard conditions")
+                        # Precision has no denominator when the forecast
+                        # identifies zero qualifying events. This is a valid
+                        # fixed-grid result, not zero precision or a dropped
+                        # condition. Never serialize IEEE NaN to the CSV.
+                        if np.isfinite(op.precision):
+                            precision=float(op.precision)
+                        elif op.tp==0.0 and op.fp==0.0:
+                            precision=None
+                            undefined_precision_rows+=1
+                        else:
+                            raise ValueError("Non-finite precision with predicted events")
                         record={
                             "gcm":gcm,"year":year,"scenario":ssp,
                             "model":model,"historical_multiplier":weight,
@@ -110,7 +122,7 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
                             "TP_area":op.tp,"FP_area":op.fp,
                             "FN_area":op.fn,"TN_area":op.tn,
                             "recall":op.recall,"fpr":op.fpr,
-                            "precision":op.precision,
+                            "precision":precision,
                         }
                         records.append(record)
     # 12 correlated cases: 6 FNO seeds * 5 fixed offsets + 1 persistence.
@@ -135,6 +147,9 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
         "analysis_classification":"EXPLORATORY_FIXED_GRID_NOT_CALIBRATION",
         "source_sha256":source_shas,
         "n_rows":len(records),
+        "undefined_precision_rows":undefined_precision_rows,
+        "undefined_precision_policy":"null_when_no_predicted_qualified_event_days",
+        "forecast_offset_semantics":"additive_kelvin_to_forecast_before_fixed_historical_p95",
         "limitations":[
             "Offsets compared descriptively; no best threshold selected on future SSP labels",
             "No independent Historical calibration/test set identified",

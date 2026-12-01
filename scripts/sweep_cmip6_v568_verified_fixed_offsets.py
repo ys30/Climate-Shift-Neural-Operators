@@ -33,6 +33,38 @@ def safe_precision(op):
         return None
     raise ValueError("Non-finite precision with predicted events")
 
+def validate_fixed_offset_monotonicity(rows):
+    """Increasing additive TAS offsets cannot shrink qualifying event-day masks.
+
+    For each original GCM/condition/FNO seed, larger offsets must never
+    decrease area-weighted predicted positives, true positives, false
+    positives, Recall or FPR. This invariant is necessary, not evidence of
+    actual forecast performance or independently calibrated thresholds.
+    """
+    cohorts={}
+    for row in rows:
+        if row["model"] != "fno":
+            continue
+        key=(row["gcm"],row["year"],row["scenario"],
+             row["historical_multiplier"],row["seed"])
+        cohorts.setdefault(key,[]).append(row)
+    if len(cohorts)!=12*6:
+        raise ValueError("Incomplete original 72 FNO source/seed cohorts")
+    expected=list(OFFSETS_K)
+    for key,group in cohorts.items():
+        order=sorted(group,key=lambda row:row["offset_K"])
+        if [row["offset_K"] for row in order]!=expected:
+            raise ValueError(f"Missing or repeated predeclared offset for {key}")
+        for metric in ("TP_area","FP_area","recall","fpr"):
+            values=[float(row[metric]) for row in order]
+            if not all(np.isfinite(v) for v in values):
+                raise ValueError(f"Non-finite monotonicity metric {key}/{metric}")
+            if any(new+1e-9<old for old,new in zip(values,values[1:])):
+                raise ValueError(
+                    f"Invalid growing-threshold detection monotonicity {key}/{metric}"
+                )
+    return True
+
 def sweep(audit_path,source_dirs,output_dir,verified_report=None):
     """Fail closed unless the exact original source 84-row attestation is supplied."""
     if verified_report is None:
@@ -132,6 +164,7 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
     # 12 correlated cases: 6 FNO seeds * 5 fixed offsets + 1 persistence.
     if len(records)!=12*(6*len(OFFSETS_K)+1):
         raise ValueError("All original 3-GCM/seed/offset diagnostic rows required")
+    validate_fixed_offset_monotonicity(records)
 
     report={
         "status":STATUS,
@@ -153,6 +186,7 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
         "n_rows":len(records),
         "undefined_precision_rows":undefined_precision_rows,
         "undefined_precision_policy":"null_when_no_predicted_qualified_event_days",
+        "monotone_recall_fpr_across_fixed_offsets_verified":True,
         "forecast_offset_semantics":"additive_kelvin_to_forecast_before_fixed_historical_p95",
         "limitations":[
             "Offsets compared descriptively; no best threshold selected on future SSP labels",

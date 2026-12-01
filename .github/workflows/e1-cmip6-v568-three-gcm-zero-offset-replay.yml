@@ -73,7 +73,7 @@ jobs:
               ready=false
               continue
             fi
-            if ! artifact_names="$(gh api "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')"; then
+            if ! artifact_names="$(gh api --paginate "repos/$GH_REPO/actions/runs/$run_id/artifacts" --jq '.artifacts[] | select(.expired == false) | .name')"; then
               echo "::warning::QUERY_FAILED: cannot inspect source artifacts in $workflow run $run_id."
               printf '%s\t%s\tQUERY_FAILED\t%s\tfalse\n' "$workflow" "$run_id" "$conclusion" >> outputs/v568_source_preflight/exporters.tsv
               ready=false
@@ -104,11 +104,24 @@ jobs:
               rows=list(csv.DictReader(f,delimiter="\t"))
           if len(rows)!=3:
               raise SystemExit("Expected exactly 3 independently checked exporter sources")
+          if os.environ["READY"]=="true":
+              status="READY_FOR_84_ROW_REPLAY"
+          elif any(row["status"]=="QUERY_FAILED" for row in rows):
+              status="BLOCKED_SOURCE_QUERY_FAILED"
+          else:
+              status="BLOCKED_MISSING_VERIFIED_EXPORTS"
+          gcm_names={"e1-cmip6-v568-awi-native-export.yml":"AWI",
+                     "e1-cmip6-v568-bcc-native-export.yml":"BCC",
+                     "e1-cmip6-v568-cams-native-export.yml":"CAMS"}
           result={
-              "schema":"v568_three_gcm_export_preflight_v1",
-              "status":"READY_FOR_84_ROW_REPLAY" if os.environ["READY"]=="true" else "BLOCKED_MISSING_VERIFIED_EXPORTS",
+              "schema":"v568_three_gcm_export_preflight_v2",
+              "status":status,
               "scientific_source_replay_performed":False,
               "verified_original_84_rows":False,
+              "blocked_gcms":[gcm_names[row["workflow"]] for row in rows
+                              if row["artifact_available"]!="true"],
+              "source_api_query_failed_gcms":[gcm_names[row["workflow"]] for row in rows
+                                              if row["status"]=="QUERY_FAILED"],
               "exporters":rows,
           }
           (path.parent/"source_readiness.json").write_text(json.dumps(result,indent=2)+"\n")

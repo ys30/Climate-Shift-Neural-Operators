@@ -26,31 +26,31 @@ ARMS=(("persistence",None,None,"persistence_TAS_K"),)+tuple(
 STATUS="v568_FIXED_GRID_EXPLORATORY_SOURCE_VERIFIED_NO_SSP_SELECTION"
 
 def sweep(audit_path,source_dirs,output_dir,verified_report=None):
-    """Require identical 84-row-attested source files BEFORE offset analysis."""
+    """Fail closed unless the exact original source 84-row attestation is supplied."""
+    if verified_report is None:
+        raise ValueError("BLOCKED: original verified 84-row attestation required")
     audit_path=Path(audit_path)
-    attested=None
-    if verified_report is not None:
-        attested=json.loads(Path(verified_report).read_text())
-        if (attested.get("status")!="v568_3GCM_84_original_zero_offset_weighted_confusion_SOURCE_REPLAY_PASS"
-            or attested.get("source_verified_rows")!=84
-            or len(attested.get("rows",[]))!=84
-            or attested.get("original_v565_sha256")!=digest(audit_path)
-            or set(attested.get("verified_source_fingerprints",{}))!=set(GCMS)):
-            raise ValueError("BLOCKED: incomplete or incompatible original 84-row attestation")
-        for gcm in GCMS:
-            folder=Path(source_dirs[gcm])
-            manifest_file=folder/EXPORT_MANIFEST_FILES[gcm]
-            actual=json.loads(manifest_file.read_text())
-            actual_fingerprint={
-                "manifest_sha256":digest(manifest_file),
-                "checkpoint_sha":actual["checkpoint_sha"],
-                "archives":{
-                    f"{case['year']}_{case['scenario']}":case["sha256"]
-                    for case in actual["cases"]
-                },
-            }
-            if actual_fingerprint!=attested["verified_source_fingerprints"][gcm]:
-                raise ValueError(f"BLOCKED: {gcm} source files differ from 84-row attestation")
+    attested=json.loads(Path(verified_report).read_text())
+    if (attested.get("status")!="v568_3GCM_84_original_zero_offset_weighted_confusion_SOURCE_REPLAY_PASS"
+        or attested.get("source_verified_rows")!=84
+        or len(attested.get("rows",[]))!=84
+        or attested.get("original_v565_sha256")!=digest(audit_path)
+        or set(attested.get("verified_source_fingerprints",{}))!=set(GCMS)):
+        raise ValueError("BLOCKED: incomplete or incompatible original 84-row attestation")
+    for gcm in GCMS:
+        folder=Path(source_dirs[gcm])
+        manifest_file=folder/EXPORT_MANIFEST_FILES[gcm]
+        actual=json.loads(manifest_file.read_text())
+        actual_fingerprint={
+            "manifest_sha256":digest(manifest_file),
+            "checkpoint_sha":actual["checkpoint_sha"],
+            "archives":{
+                f"{case['year']}_{case['scenario']}":case["sha256"]
+                for case in actual["cases"]
+            },
+        }
+        if actual_fingerprint!=attested["verified_source_fingerprints"][gcm]:
+            raise ValueError(f"BLOCKED: {gcm} source files differ from 84-row attestation")
     original=gate_original_source(json.loads(audit_path.read_text()))
     verified=[]
     for gcm in GCMS:
@@ -124,8 +124,8 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
         "frozen_checkpoint_count":54,
         "original_zero_offset_rows_verified":84,
         "original_v565_sha256":digest(audit_path),
-        "source_attestation_enforced":attested is not None,
-        "verified_84row_attestation_sha256":digest(verified_report) if verified_report is not None else None,
+        "source_attestation_enforced":True,
+        "verified_84row_attestation_sha256":digest(verified_report),
         "fixed_predeclared_offsets_K":list(OFFSETS_K),
         "offset_grid_sha256":hashlib.sha256(
             json.dumps(list(OFFSETS_K),separators=(",",":")).encode()).hexdigest(),

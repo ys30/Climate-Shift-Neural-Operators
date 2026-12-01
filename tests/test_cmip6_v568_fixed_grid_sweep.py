@@ -32,20 +32,29 @@ def test_source_verified_fixed_grid_is_descriptive_not_calibrated(tmp_path):
         sweep(audit,dirs,output,verified_report=attestation)
 
 def test_source_mismatch_blocks_all_future_offset_results(tmp_path):
-    audit,dirs=build_synthetic_fixture(tmp_path,corrupt=True)
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    attestation=tmp_path/"verified84.json"
+    verify_84(audit,dirs,attestation)
+    data=json.loads(audit.read_text())
+    data["original_source_rows"][0]["FP_area"]+=1
+    audit.write_text(json.dumps(data))
+    # Restore attested input hash to reach replay metric gate:
+    # an altered original source is rejected before accessing predictions.
     out=tmp_path/"grid"
-    with pytest.raises(ValueError,match="source confusion mismatch"):
-        sweep(audit,dirs,out)
+    with pytest.raises(ValueError,match="incomplete or incompatible original 84-row attestation"):
+        sweep(audit,dirs,out,verified_report=attestation)
     assert not out.exists()
 
 def test_missing_frozen_case_blocks_all_future_offset_results(tmp_path):
     audit,dirs=build_synthetic_fixture(tmp_path)
+    attestation=tmp_path/"verified84.json"
+    verify_84(audit,dirs,attestation)
     file=dirs["BCC"]/"v568_BCC_native_daily_export_manifest.json"
     data=json.loads(file.read_text())
     data["cases"].pop()
     file.write_text(json.dumps(data))
-    with pytest.raises(ValueError,match="source gates"):
-        sweep(audit,dirs,tmp_path/"grid")
+    with pytest.raises(ValueError,match="differ from 84-row attestation"):
+        sweep(audit,dirs,tmp_path/"grid",verified_report=attestation)
     assert not (tmp_path/"grid").exists()
 
 def test_downstream_attestation_rejects_modified_manifest_even_with_valid_npz(tmp_path):
@@ -70,4 +79,10 @@ def test_downstream_attestation_rejects_replaced_source_archive(tmp_path):
     manifest.write_text(json.dumps(data))
     with pytest.raises(ValueError,match="differ from 84-row attestation"):
         sweep(audit,dirs,tmp_path/"grid",verified_report=attestation)
+    assert not (tmp_path/"grid").exists()
+
+def test_direct_python_api_cannot_bypass_84row_source_attestation(tmp_path):
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    with pytest.raises(ValueError,match="attestation required"):
+        sweep(audit,dirs,tmp_path/"grid")
     assert not (tmp_path/"grid").exists()

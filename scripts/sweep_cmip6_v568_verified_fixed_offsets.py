@@ -1,0 +1,146 @@
+"""E1 v5.68 fixed-grid exploratory FPR/Recall sweep of VERIFIED source arrays.
+
+This is a descriptive diagnostic, NOT Historical-only calibration. Future SSP
+targets are used strictly for reporting each predeclared offset's metrics,
+never to optimize/select/tune any operating point. Do not infer independent
+sample size 12 from three original GCMs.
+"""
+from __future__ import annotations
+import argparse
+import csv
+import json
+import hashlib
+from pathlib import Path
+import numpy as np
+from scripts.audit_cmip6_v568_zero_offset_against_v565 import (
+    GCMS, CONDITIONS, EXPORT_MANIFEST_FILES, digest, gate_original_source,
+    replay_one,
+)
+from scripts.cmip6_v568_threshold_kernel import event_confusion
+
+OFFSETS_K=(-1.0,-0.5,0.0,0.5,1.0)
+ARMS=(("persistence",None,None,"persistence_TAS_K"),)+tuple(
+    ("fno",weight,seed,f"fno_weight_{weight-1}_seed_{seed}_TAS_K")
+    for weight in (1,4) for seed in (11,22,33)
+)
+STATUS="v568_FIXED_GRID_EXPLORATORY_SOURCE_VERIFIED_NO_SSP_SELECTION"
+
+def sweep(audit_path,source_dirs,output_dir):
+    """Gate all 84 original zero-offset rows BEFORE calculating any offsets."""
+    audit_path=Path(audit_path)
+    original=gate_original_source(json.loads(audit_path.read_text()))
+    verified=[]
+    for gcm in GCMS:
+        verified.extend(replay_one(gcm,Path(source_dirs[gcm]),original))
+    if len(verified)!=84:
+        raise ValueError("BLOCKED: original source 84/84 zero-offset gate not satisfied")
+
+    destination=Path(output_dir)
+    if destination.exists():
+        raise FileExistsError("Refuse to overwrite fixed-grid exploratory output")
+    records=[]
+    source_shas={}
+    for gcm in GCMS:
+        folder=Path(source_dirs[gcm])
+        manifest_file=folder/EXPORT_MANIFEST_FILES[gcm]
+        meta=json.loads(manifest_file.read_text())
+        source_shas[gcm]={"manifest_sha256":digest(manifest_file),
+                          "checkpoints":meta["checkpoint_sha"],
+                          "archives":{}}
+        for condition in meta["cases"]:
+            year,ssp=condition["year"],condition["scenario"]
+            if (year,ssp) not in CONDITIONS:
+                raise ValueError("Unexpected original SSP condition")
+            fname=folder/condition["archive"]
+            if digest(fname)!=condition["sha256"]:
+                raise ValueError("Changed source archive after replay")
+            source_shas[gcm]["archives"][f"{year}_{ssp}"]=condition["sha256"]
+            with np.load(fname,allow_pickle=False) as z:
+                reference=z["reference_TAS_K"]
+                p95=z["historical_monthly_p95_K"]
+                months=z["target_month"].astype(int)
+                lat=z["native_latitude_degrees"]
+                th=p95[months-1]
+                for model,weight,seed,key in ARMS:
+                    if key not in z.files:
+                        raise ValueError(f"Missing original source forecast {key}")
+                    pred=z[key]
+                    for offset in OFFSETS_K:
+                        # Persistence is included as a reference ONLY at zero
+                        # offset; shifting Persistence would change the
+                        # baseline definition and inflate output comparisons.
+                        if model=="persistence" and offset!=0.0:
+                            continue
+                        op=event_confusion(reference,pred,th,lat,
+                                           offset_kelvin=offset,min_days=3)
+                        if not np.isfinite(op.recall) or not np.isfinite(op.fpr):
+                            raise ValueError("Undefined true-event rate; do not discard conditions")
+                        record={
+                            "gcm":gcm,"year":year,"scenario":ssp,
+                            "model":model,"historical_multiplier":weight,
+                            "seed":seed,"offset_K":offset,
+                            "TP_area":op.tp,"FP_area":op.fp,
+                            "FN_area":op.fn,"TN_area":op.tn,
+                            "recall":op.recall,"fpr":op.fpr,
+                            "precision":op.precision,
+                        }
+                        records.append(record)
+    # 12 correlated cases: 6 FNO seeds * 5 fixed offsets + 1 persistence.
+    if len(records)!=12*(6*len(OFFSETS_K)+1):
+        raise ValueError("All original 3-GCM/seed/offset diagnostic rows required")
+
+    report={
+        "status":STATUS,
+        "independent_GCM_count":3,
+        "correlated_year_SSP_conditions":12,
+        "frozen_checkpoint_count":54,
+        "original_zero_offset_rows_verified":84,
+        "original_v565_sha256":digest(audit_path),
+        "fixed_predeclared_offsets_K":list(OFFSETS_K),
+        "offset_grid_sha256":hashlib.sha256(
+            json.dumps(list(OFFSETS_K),separators=(",",":")).encode()).hexdigest(),
+        "future_SSP_offset_selection_performed":False,
+        "historical_only_calibration_performed":False,
+        "model_retraining_performed":False,
+        "analysis_classification":"EXPLORATORY_FIXED_GRID_NOT_CALIBRATION",
+        "source_sha256":source_shas,
+        "n_rows":len(records),
+        "limitations":[
+            "Offsets compared descriptively; no best threshold selected on future SSP labels",
+            "No independent Historical calibration/test set identified",
+            "Only 3 independent GCMs; 12 year/SSP cases, seeds and pixels are correlated",
+            "Daily-mean TAS 3-day qualified events, not tasmax or measured future weather",
+            "Only the original 91-day summer target window per condition",
+        ],
+    }
+    destination.mkdir(parents=True)
+    try:
+        (destination/"v568_fixed_grid_exploratory_manifest.json").write_text(
+            json.dumps(report,indent=2,allow_nan=False)+"\n")
+        with (destination/"v568_372_fixed_grid_seed_rows.csv").open("w",newline="") as file:
+            writer=csv.DictWriter(file,fieldnames=list(records[0]))
+            writer.writeheader()
+            writer.writerows(records)
+    except Exception:
+        for child in destination.iterdir():child.unlink()
+        destination.rmdir()
+        raise
+    return report
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--audit-v565",required=True)
+    for gcm in GCMS:
+        p.add_argument(f"--{gcm.lower()}-dir",required=True)
+    p.add_argument("--output-dir",required=True)
+    args=p.parse_args()
+    report=sweep(args.audit_v565,
+                 {g:getattr(args,g.lower()+"_dir") for g in GCMS},
+                 args.output_dir)
+    print(json.dumps({"status":report["status"],
+                      "rows":report["n_rows"],
+                      "future_SSP_offset_selection_performed":False,
+                      "historical_only_calibration_performed":False},indent=2))
+
+if __name__=="__main__":
+    main()

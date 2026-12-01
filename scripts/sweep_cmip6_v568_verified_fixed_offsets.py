@@ -63,6 +63,18 @@ def validate_fixed_offset_monotonicity(rows):
                 raise ValueError(
                     f"Invalid growing-threshold detection monotonicity {key}/{metric}"
                 )
+    for key,group in cohorts.items():
+        order=sorted(group,key=lambda row:row["offset_K"])
+        for label,yes,no in (("true_event_area","TP_area","FN_area"),
+                             ("non_event_area","FP_area","TN_area")):
+            totals=[float(row[yes])+float(row[no]) for row in order]
+            if not all(np.isfinite(v) and np.isclose(v,totals[0],rtol=0,atol=1e-7)
+                       for v in totals):
+                raise ValueError(f"Fixed-reference denominator conservation failure {key}/{label}")
+        for metric in ("FN_area","TN_area"):
+            vals=[float(row[metric]) for row in order]
+            if any(new>old+1e-9 for old,new in zip(vals,vals[1:])):
+                raise ValueError(f"Negative-area monotonicity failure {key}/{metric}")
     return True
 
 def sweep(audit_path,source_dirs,output_dir,verified_report=None):
@@ -187,6 +199,7 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
         "undefined_precision_rows":undefined_precision_rows,
         "undefined_precision_policy":"null_when_no_predicted_qualified_event_days",
         "monotone_recall_fpr_across_fixed_offsets_verified":True,
+        "fixed_reference_confusion_denominators_verified":True,
         "forecast_offset_semantics":"additive_kelvin_to_forecast_before_fixed_historical_p95",
         "limitations":[
             "Offsets compared descriptively; no best threshold selected on future SSP labels",

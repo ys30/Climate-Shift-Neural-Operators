@@ -50,6 +50,13 @@ def test_export_preserves_six_seed_forecasts_and_blocks_calibration(tmp_path,mon
     with pytest.raises(FileExistsError):
         ex.export(gcm,frozen,row,{str(i):"sha" for i in range(18)},
                   reference,reference,tmp_path/"out")
+    bad_months=months.copy()
+    bad_months[29:31]=[6,7]  # preserve legal labels, violate native day order
+    monkeypatch.setattr(ex,"read_awi_91",lambda *args,**kwargs:(x,y,bad_months,{"mock":True}))
+    monkeypatch.setattr(ex,"real_future_91",lambda *args,**kwargs:(x,y,bad_months,{"mock":True}))
+    with pytest.raises(ValueError,match="91-day target-month sequence"):
+        ex.export(gcm,frozen,row,{str(i):"sha" for i in range(18)},
+                  reference,reference,tmp_path/"bad_month_export")
 
 def test_reference_gate_failure_prohibits_export(tmp_path,monkeypatch):
     monkeypatch.setattr(ex,"reference_gate",lambda *args: (_ for _ in ()).throw(ValueError("source drift")))

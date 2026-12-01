@@ -10,6 +10,7 @@ on:
       - E1 v5.68 BCC original native daily TAS source-replay export
       - E1 v5.68 CAMS original frozen native TAS export
       - E1 v5.68 three GCM zero-offset original 84-row source replay gate
+      - E1 v5.68 source-verified exploratory fixed offset grid
     types: [completed]
     branches: [main]
   push:
@@ -54,6 +55,7 @@ jobs:
               "BCC_daily_export":"e1-cmip6-v568-bcc-native-export.yml",
               "CAMS_daily_export":"e1-cmip6-v568-cams-native-export.yml",
               "84row_zero_offset":"e1-cmip6-v568-three-gcm-zero-offset-replay.yml",
+              "372row_fixed_offsets":"e1-cmip6-v568-exploratory-fixed-grid.yml",
           }
           root=Path("outputs/v568_actions_health")
           results={}

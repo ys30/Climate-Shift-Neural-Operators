@@ -19,7 +19,17 @@ def test_only_three_original_models_and_12_repeated_cases(tmp_path):
 def test_bad_source_denominator_or_duplicated_case_is_rejected(tmp_path):
     d=source(tmp_path)
     d["case_results"][0]["fno_1x_false_positive_rate"]+=.2
-    with pytest.raises(ValueError,match="FPR failed"):verified(d)
+    # The delta-consistency gate is correctly evaluated before the FPR
+    # denominator gate; retain both independent failure expectations.
+    with pytest.raises(ValueError,match="signed operating-point delta changed"):
+        verified(d)
+    d=source(tmp_path/"denominator")
+    row=d["case_results"][0]
+    row["fno_1x_false_positive_rate"]+=.2
+    row["fno_4x_minus_1x_false_positive_rate_pp"]=100*(
+        row["fno_4x_false_positive_rate"]-row["fno_1x_false_positive_rate"])
+    with pytest.raises(ValueError,match="FPR failed"):
+        verified(d)
     d=source(tmp_path/"another")
     d["case_results"].append(deepcopy(d["case_results"][0]))
     with pytest.raises(ValueError,match="12"):verified(d)

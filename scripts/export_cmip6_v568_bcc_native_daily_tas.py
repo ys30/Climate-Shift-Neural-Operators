@@ -57,6 +57,9 @@ def export(frozen, manifest, ref_2040, ref_2050, outdir):
                 X,Y,months,source = read_bcc_91(row[scenario]["store"],scenario,frozen,year=year)
                 if X.shape != (91, 1, 23, 23) or Y.shape != X.shape:
                     raise ValueError("Changed original BCC daily native window")
+                expected_months=np.array([6]*29+[7]*31+[8]*31,dtype=np.int64)
+                if not np.array_equal(np.asarray(months),expected_months):
+                    raise ValueError("Original 91-day BCC target-month sequence changed")
                 arrays = {
                     "reference_TAS_K": Y[:,0].astype(np.float32),
                     "persistence_TAS_K": X[:,0].astype(np.float32),

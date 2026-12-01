@@ -114,6 +114,21 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
         verified.extend(source_rows)
     if len(verified)!=84:
         raise ValueError("BLOCKED: original source 84/84 zero-offset gate not satisfied")
+    # Do not trust a success label and row count alone. The artifact must
+    # contain the exact 84 frozen-source identities reverified from these
+    # archives; a duplicated or substituted seed invalidates attestation.
+    fields=("gcm","year","scenario","model","historical_multiplier",
+            "seed","zero_offset_source_verified")
+    def identity(row):
+        return tuple(row[field] for field in fields)
+    try:
+        certified=[identity(row) for row in attested["rows"]]
+        reproduced=[identity(row) for row in verified]
+    except (KeyError,TypeError) as error:
+        raise ValueError("BLOCKED: malformed 84-row source identity attestation") from error
+    if (len(set(certified))!=84 or set(certified)!=set(reproduced)
+        or any(row[-1] is not True for row in certified)):
+        raise ValueError("BLOCKED: 84-row source identity attestation differs from actual replay")
 
     destination=Path(output_dir)
     if destination.exists():

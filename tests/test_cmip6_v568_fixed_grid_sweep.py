@@ -162,3 +162,21 @@ def test_fixed_offset_source_denominator_drift_rejected():
     rows[3]["TN_area"] += 0.2
     with pytest.raises(ValueError,match="denominator conservation"):
         validate_fixed_offset_monotonicity(rows)
+
+@pytest.mark.parametrize("mutation",["duplicate_seed","wrong_verified_flag","remove_identity"])
+def test_fixed_grid_rejects_tampered_84row_identity_attestation(tmp_path,mutation):
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    attestation=tmp_path/"verified84.json"
+    verify_84(audit,dirs,attestation)
+    report=json.loads(attestation.read_text())
+    if mutation=="duplicate_seed":
+        report["rows"][1]=report["rows"][0].copy()
+    elif mutation=="wrong_verified_flag":
+        report["rows"][0]["zero_offset_source_verified"]=False
+    else:
+        report["rows"][0].pop("seed")
+    attestation.write_text(json.dumps(report))
+    output=tmp_path/"grid"
+    with pytest.raises(ValueError,match="84-row source identity attestation"):
+        sweep(audit,dirs,output,verified_report=attestation)
+    assert not output.exists()

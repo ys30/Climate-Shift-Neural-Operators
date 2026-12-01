@@ -25,9 +25,32 @@ ARMS=(("persistence",None,None,"persistence_TAS_K"),)+tuple(
 )
 STATUS="v568_FIXED_GRID_EXPLORATORY_SOURCE_VERIFIED_NO_SSP_SELECTION"
 
-def sweep(audit_path,source_dirs,output_dir):
-    """Gate all 84 original zero-offset rows BEFORE calculating any offsets."""
+def sweep(audit_path,source_dirs,output_dir,verified_report=None):
+    """Require identical 84-row-attested source files BEFORE offset analysis."""
     audit_path=Path(audit_path)
+    attested=None
+    if verified_report is not None:
+        attested=json.loads(Path(verified_report).read_text())
+        if (attested.get("status")!="v568_3GCM_84_original_zero_offset_weighted_confusion_SOURCE_REPLAY_PASS"
+            or attested.get("source_verified_rows")!=84
+            or len(attested.get("rows",[]))!=84
+            or attested.get("original_v565_sha256")!=digest(audit_path)
+            or set(attested.get("verified_source_fingerprints",{}))!=set(GCMS)):
+            raise ValueError("BLOCKED: incomplete or incompatible original 84-row attestation")
+        for gcm in GCMS:
+            folder=Path(source_dirs[gcm])
+            manifest_file=folder/EXPORT_MANIFEST_FILES[gcm]
+            actual=json.loads(manifest_file.read_text())
+            actual_fingerprint={
+                "manifest_sha256":digest(manifest_file),
+                "checkpoint_sha":actual["checkpoint_sha"],
+                "archives":{
+                    f"{case['year']}_{case['scenario']}":case["sha256"]
+                    for case in actual["cases"]
+                },
+            }
+            if actual_fingerprint!=attested["verified_source_fingerprints"][gcm]:
+                raise ValueError(f"BLOCKED: {gcm} source files differ from 84-row attestation")
     original=gate_original_source(json.loads(audit_path.read_text()))
     verified=[]
     for gcm in GCMS:
@@ -96,6 +119,8 @@ def sweep(audit_path,source_dirs,output_dir):
         "frozen_checkpoint_count":54,
         "original_zero_offset_rows_verified":84,
         "original_v565_sha256":digest(audit_path),
+        "source_attestation_enforced":attested is not None,
+        "verified_84row_attestation_sha256":digest(verified_report) if verified_report is not None else None,
         "fixed_predeclared_offsets_K":list(OFFSETS_K),
         "offset_grid_sha256":hashlib.sha256(
             json.dumps(list(OFFSETS_K),separators=(",",":")).encode()).hexdigest(),
@@ -130,13 +155,16 @@ def sweep(audit_path,source_dirs,output_dir):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--audit-v565",required=True)
+    p.add_argument("--verified-84row-attestation",required=True,
+                   help="Exact source-verified 84-row artifact from upstream gate")
     for gcm in GCMS:
         p.add_argument(f"--{gcm.lower()}-dir",required=True)
     p.add_argument("--output-dir",required=True)
     args=p.parse_args()
     report=sweep(args.audit_v565,
                  {g:getattr(args,g.lower()+"_dir") for g in GCMS},
-                 args.output_dir)
+                 args.output_dir,
+                 verified_report=args.verified_84row_attestation)
     print(json.dumps({"status":report["status"],
                       "rows":report["n_rows"],
                       "future_SSP_offset_selection_performed":False,

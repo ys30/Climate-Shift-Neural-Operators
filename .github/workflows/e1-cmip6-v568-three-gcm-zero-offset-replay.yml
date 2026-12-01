@@ -13,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/audit_cmip6_v568_zero_offset_against_v565.py'
+      - 'scripts/diagnose_cmip6_v568_84row_source_differences.py'
       - 'tests/test_cmip6_v568_zero_offset_audit_gates.py'
       - 'tests/test_cmip6_v568_zero_offset_end_to_end.py'
       - '.github/workflows/e1-cmip6-v568-three-gcm-zero-offset-replay.yml'
@@ -194,6 +195,26 @@ jobs:
             --bcc-source-run-id "$BCC_SOURCE_RUN" \
             --cams-source-run-id "$CAMS_SOURCE_RUN" \
             --output outputs/v568_verified_84row_original_zero_offset_replay.json
+      - name: On strict original replay mismatch, inventory all 84 discrepancies without releasing PASS
+        if: failure()
+        run: |
+          if [[ -f input/v565/v565_original_three_GCM_weighted_confusion.json \
+                && -f input/AWI/v568_AWI_daily_export_manifest.json \
+                && -f input/BCC/v568_BCC_native_daily_export_manifest.json \
+                && -f input/CAMS/v568_CAMS_daily_export_manifest.json ]]; then
+            python -m scripts.diagnose_cmip6_v568_84row_source_differences \
+              --audit-v565 input/v565/v565_original_three_GCM_weighted_confusion.json \
+              --awi-dir input/AWI --bcc-dir input/BCC --cams-dir input/CAMS \
+              --output-dir outputs/v568_original_replay_failure_diagnostics
+          fi
+      - name: Upload all-source mismatch diagnostics, explicitly NOT scientific verification
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v568-original-84-source-mismatch-diagnostics-NOT-VERIFIED
+          path: outputs/v568_original_replay_failure_diagnostics/
+          retention-days: 30
+          if-no-files-found: warn
       - name: Deny calibration and independent-scenario inference in verified replay report
         run: |
           python - <<'PY'

@@ -143,6 +143,9 @@ jobs:
           assert d["n_rows"]==372 and d["independent_GCM_count"]==3
           assert d["correlated_year_SSP_conditions"]==12
           assert d["fixed_predeclared_offsets_K"]==[-1.0,-0.5,0.0,0.5,1.0]
+          assert d["forecast_offset_semantics"]=="additive_kelvin_to_forecast_before_fixed_historical_p95"
+          assert d["undefined_precision_policy"]=="null_when_no_predicted_qualified_event_days"
+          assert 0<=d["undefined_precision_rows"]<=372
           assert d["future_SSP_offset_selection_performed"] is False
           assert d["historical_only_calibration_performed"] is False
           print("Descriptive fixed grid only; no SSP-informed offset selection.")

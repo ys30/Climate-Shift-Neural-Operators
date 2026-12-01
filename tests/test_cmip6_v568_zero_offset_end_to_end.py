@@ -138,3 +138,23 @@ def test_misaligned_summer_target_months_block_source_replay(tmp_path):
     with pytest.raises(ValueError,match="geometry/threshold/date mismatch"):
         run(audit,paths,tmp_path/"result.json")
     assert not (tmp_path/"result.json").exists()
+
+def test_three_exporter_run_ids_attested_with_original_84row(tmp_path):
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    run_ids={"AWI":101,"BCC":202,"CAMS":303}
+    report=run(audit,dirs,tmp_path/"verified.json",source_run_ids=run_ids)
+    assert report["source_export_run_ids"]==run_ids
+    loaded=json.loads((tmp_path/"verified.json").read_text())
+    assert loaded["source_export_run_ids"]==run_ids
+
+@pytest.mark.parametrize("invalid",[
+    {"AWI":101,"BCC":202},
+    {"AWI":101,"BCC":202,"CAMS":"303"},
+    {"AWI":101,"BCC":202,"CAMS":0},
+])
+def test_incomplete_or_invalid_exporter_run_provenance_rejected(tmp_path,invalid):
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    target=tmp_path/"verified.json"
+    with pytest.raises(ValueError,match="run ID attestation"):
+        run(audit,dirs,target,source_run_ids=invalid)
+    assert not target.exists()

@@ -25,6 +25,14 @@ ARMS=(("persistence",None,None,"persistence_TAS_K"),)+tuple(
 )
 STATUS="v568_FIXED_GRID_EXPLORATORY_SOURCE_VERIFIED_NO_SSP_SELECTION"
 
+def safe_precision(op):
+    """Undefined when no predicted event days; never manufacture precision=0."""
+    if np.isfinite(op.precision):
+        return float(op.precision)
+    if op.tp == 0.0 and op.fp == 0.0:
+        return None
+    raise ValueError("Non-finite precision with predicted events")
+
 def sweep(audit_path,source_dirs,output_dir,verified_report=None):
     """Fail closed unless the exact original source 84-row attestation is supplied."""
     if verified_report is None:
@@ -108,13 +116,9 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
                         # identifies zero qualifying events. This is a valid
                         # fixed-grid result, not zero precision or a dropped
                         # condition. Never serialize IEEE NaN to the CSV.
-                        if np.isfinite(op.precision):
-                            precision=float(op.precision)
-                        elif op.tp==0.0 and op.fp==0.0:
-                            precision=None
+                        precision=safe_precision(op)
+                        if precision is None:
                             undefined_precision_rows+=1
-                        else:
-                            raise ValueError("Non-finite precision with predicted events")
                         record={
                             "gcm":gcm,"year":year,"scenario":ssp,
                             "model":model,"historical_multiplier":weight,

@@ -98,6 +98,11 @@ def export(gcm,frozen,row,sha,reference_2040,reference_2050,output_dir):
                     shape=(91,1,*frozen["shape"])
                 if X.shape!=shape or Y.shape!=shape or p95.shape!=(12,*shape[2:]):
                     raise ValueError("Original native daily source grid/time changed")
+                # Original target days are June 2–August 31, not an arbitrary
+                # 91-day selection with a superficially valid summer label.
+                expected_months=np.array([6]*29+[7]*31+[8]*31,dtype=np.int64)
+                if not np.array_equal(np.asarray(months),expected_months):
+                    raise ValueError("Original 91-day target-month sequence changed")
                 arrays={
                     "reference_TAS_K":Y[:,0].astype(np.float32),
                     "persistence_TAS_K":X[:,0].astype(np.float32),

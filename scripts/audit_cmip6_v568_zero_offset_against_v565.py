@@ -101,7 +101,8 @@ def replay_one(gcm,root,original):
             months=z["target_month"]
             p95=z["historical_monthly_p95_K"]
             if (ref.ndim!=3 or ref.shape[0]!=91 or p95.shape!=(12,*ref.shape[1:])
-                or months.shape!=(91,) or not np.isin(months,[6,7,8]).all()
+                or months.shape!=(91,) or not np.array_equal(
+                    months, np.array([6]*29+[7]*31+[8]*31, dtype=months.dtype))
                 or lat.shape!=(ref.shape[1],)):
                 raise ValueError("Native summer geometry/threshold/date mismatch")
             threshold=p95[months.astype(int)-1]

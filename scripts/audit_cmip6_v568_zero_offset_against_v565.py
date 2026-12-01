@@ -188,14 +188,10 @@ def main():
     for g in GCMS:p.add_argument("--"+g.lower()+"-dir",required=True)
     p.add_argument("--output",required=True)
     for g in GCMS:
-        p.add_argument("--"+g.lower()+"-source-run-id",type=int)
+        p.add_argument("--"+g.lower()+"-source-run-id",type=int,required=True,
+                       help="Positive exporter GitHub Actions run ID; mandatory for real source verification")
     a=p.parse_args()
     ids={g:getattr(a,g.lower()+"_source_run_id") for g in GCMS}
-    if any(v is not None for v in ids.values()):
-        if not all(v is not None for v in ids.values()):
-            p.error("All three --*-source-run-id values must be supplied together")
-    else:
-        ids=None
     out=run(a.audit_v565,
             {g:getattr(a,g.lower()+"_dir") for g in GCMS},a.output,
             source_run_ids=ids)

@@ -88,6 +88,11 @@ def test_84_original_source_rows_compare_each_seed(tmp_path):
     assert out["independent_GCM_count"]==3
     assert out["calibration_performed"] is False
     assert len(out["rows"])==84
+    assert set(out["original_source_replay_differences_by_GCM"])=={"AWI","BCC","CAMS"}
+    for g,summary in out["original_source_replay_differences_by_GCM"].items():
+        assert summary["verified_original_arms"]==28
+        assert summary["maximum_absolute_weighted_area_difference"]==0
+        assert summary["maximum_absolute_rate_difference"]==0
 
 def test_wrong_original_confusion_blocks_release(tmp_path):
     audit,paths=build_synthetic_fixture(tmp_path,corrupt=True)

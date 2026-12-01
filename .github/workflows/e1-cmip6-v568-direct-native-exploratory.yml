@@ -1,0 +1,89 @@
+name: E1 v5.68 separate direct-native 372-row exploratory sensitivity
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v568_direct_native_exploratory.py'
+      - '.github/workflows/e1-cmip6-v568-direct-native-exploratory.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: e1-v568-direct-native-exploratory
+  cancel-in-progress: false
+
+jobs:
+  direct-native-exploratory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install only native-event metric dependencies
+        run: python -m pip install 'numpy>=1.24,<3'
+      - name: Restore historical v5.65 reconstructed reference
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v565-three-GCM-original-frozen-native-3day-TP-FP-FN-TN-FPR
+          run-id: 46237399588
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/v565
+      - name: Restore successful AWI original frozen daily forecast tensor
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-AWI-native-daily-original-frozen-replay
+          run-id: 46744129282
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/AWI
+      - name: Restore successful BCC original frozen daily forecast tensor
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed
+          run-id: 46737630758
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/BCC
+      - name: Restore successful CAMS original frozen daily forecast tensor
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-CAMS-native-daily-original-frozen-replay
+          run-id: 46744129159
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: input/CAMS
+      - name: Calculate 372 source-native fixed offset rows with explicit 81 of 84 provenance caveat
+        run: |
+          python -m scripts.run_cmip6_v568_direct_native_exploratory \
+            --audit-v565 input/v565/v565_original_three_GCM_weighted_confusion.json \
+            --awi-dir input/AWI --awi-run-id 46744129282 \
+            --bcc-dir input/BCC --bcc-run-id 46737630758 \
+            --cams-dir input/CAMS --cams-run-id 46744129159 \
+            --output-dir outputs/v568_direct_native_exploratory
+      - name: Require descriptive-only manuscript provenance, never 84-row certified
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          base=Path('outputs/v568_direct_native_exploratory')
+          d=json.loads((base/'v568_direct_native_exploratory_manifest.json').read_text())
+          assert d['status']=='v568_DIRECT_NATIVE_EXPLORATORY_NOT_ORIGINAL_84ROW_EQUIVALENT'
+          assert d['source_original_equivalence_84row_verified'] is False
+          assert d['n_rows']==372 and d['strict_original_rows_matched']==81
+          assert d['strict_original_rows_failed']==3
+          assert d['future_SSP_offset_selection_performed'] is False
+          assert d['historical_calibration_performed'] is False
+          assert len(list(base.glob('*.csv')))==2
+          print('DIRECT NATIVE EXPLORATORY ONLY — original exact v5.65 84-row gate remains FAILED')
+          PY
+      - name: Upload reproducible descriptive results and all 84 mismatch diagnostics
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v568-372-direct-native-exploratory-81of84-NOT-ORIGINAL-VERIFIED
+          path: outputs/v568_direct_native_exploratory/
+          retention-days: 60
+          if-no-files-found: error

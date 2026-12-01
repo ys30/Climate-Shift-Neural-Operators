@@ -7,7 +7,7 @@ import pytest
 from scripts.sweep_cmip6_v568_verified_fixed_offsets import (
     sweep, OFFSETS_K, STATUS,
 )
-from tests.test_cmip6_v568_zero_offset_end_to_end import build_synthetic_fixture
+from test_cmip6_v568_zero_offset_end_to_end import build_synthetic_fixture
 
 def test_source_verified_fixed_grid_is_descriptive_not_calibrated(tmp_path):
     audit,dirs=build_synthetic_fixture(tmp_path)

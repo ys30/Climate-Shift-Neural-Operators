@@ -3,7 +3,7 @@ from scripts.report_cmip6_v568_workflow_health import summarize, WORKFLOWS
 
 def test_no_runs_must_not_be_success():
     result=summarize({})
-    assert len(result["workflows"])==6
+    assert len(result["workflows"])==7
     assert all(r["status"]=="NO_RUN_FOUND" for r in result["workflows"].values())
     assert result["all_source_exporters_success"] is False
     assert result["zero_offset_84row_verified"] is False
@@ -41,5 +41,16 @@ def test_query_failure_is_not_a_missing_run_or_a_success():
     row=result["workflows"]["CAMS_daily_export"]
     assert row["status"]=="QUERY_FAILED"
     assert row["query_error"]=="GitHub API access denied"
+    assert result["all_source_exporters_success"] is False
+    assert result["zero_offset_84row_verified"] is False
+
+def test_exploratory_sweep_is_tracked_but_never_implies_source_verification():
+    result=summarize({
+        "372row_fixed_offsets":[{
+            "databaseId":568372,"status":"completed",
+            "conclusion":"success","createdAt":"2026-11-30T10:00:00Z"
+        }]
+    })
+    assert result["workflows"]["372row_fixed_offsets"]["run_id"]==568372
     assert result["all_source_exporters_success"] is False
     assert result["zero_offset_84row_verified"] is False

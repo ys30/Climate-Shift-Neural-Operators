@@ -16,8 +16,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verified-artifact-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      verified: ${{ steps.find.outputs.verified }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TRIGGER_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - id: find
+        shell: bash
+        run: |
+          set -euo pipefail
+          verified=false
+          if [[ "${{ github.event.workflow_run.conclusion }}" == success ]]; then
+            if gh api "repos/$GH_REPO/actions/runs/$TRIGGER_RUN_ID/artifacts" --jq '.artifacts[] | select(.expired==false) | .name' |
+               grep -Fxq 'e1-v568-3GCM-84-original-native-source-zero-offset-VERIFIED'; then
+              verified=true
+            fi
+          fi
+          echo "verified=$verified" >> "$GITHUB_OUTPUT"
+          if [[ "$verified" == false ]]; then
+            echo "::notice::BLOCKED: upstream gate may have skipped 84-row replay; no VERIFIED artifact, exploratory sweep will skip."
+          fi
+
   descriptive-sweep:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    needs: verified-artifact-preflight
+    if: ${{ needs.verified-artifact-preflight.outputs.verified == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

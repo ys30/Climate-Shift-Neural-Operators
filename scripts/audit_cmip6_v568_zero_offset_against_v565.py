@@ -136,8 +136,22 @@ def run(audit_path,paths,output):
     original=gate_original_source(audit)
     result=[]
     by_gcm={}
+    source_fingerprints={}
     for g in GCMS:
-        rows,differences=replay_one(g,Path(paths[g]),original)
+        root=Path(paths[g])
+        rows,differences=replay_one(g,root,original)
+        manifest=root/EXPORT_MANIFEST_FILES[g]
+        meta=json.loads(manifest.read_text())
+        source_fingerprints[g]={
+            "manifest_sha256":digest(manifest),
+            "checkpoint_sha":meta["checkpoint_sha"],
+            "archives":{
+                f"{case['year']}_{case['scenario']}":case["sha256"]
+                for case in meta["cases"]
+            },
+        }
+        if len(source_fingerprints[g]["archives"])!=4:
+            raise ValueError("Missing distinct four original source fingerprints")
         result.extend(rows)
         by_gcm[g]={"verified_original_arms":len(rows),
                    "maximum_absolute_weighted_area_difference":differences["weighted_area"],
@@ -151,6 +165,7 @@ def run(audit_path,paths,output):
          "no_new_model_training":True,"calibration_performed":False,
          "historical_calibration_verified":False,
          "original_source_replay_differences_by_GCM":by_gcm,
+         "verified_source_fingerprints":source_fingerprints,
          "rows":result}
     dest=Path(output)
     if dest.exists():

@@ -24,6 +24,7 @@ def test_source_verified_fixed_grid_is_descriptive_not_calibrated(tmp_path):
     assert report["historical_only_calibration_performed"] is False
     assert report["fixed_predeclared_offsets_K"]==list(OFFSETS_K)
     assert report["monotone_recall_fpr_across_fixed_offsets_verified"] is True
+    assert report["fixed_reference_confusion_denominators_verified"] is True
     rows=list(csv.DictReader((output/"v568_372_fixed_grid_seed_rows.csv").open()))
     assert len(rows)==372
     assert len([r for r in rows if r["offset_K"]=="0.0"])==84
@@ -126,6 +127,7 @@ def test_fixed_offset_monotonicity_rejects_counterexample_and_missing_offset():
                                 "model":"fno","historical_multiplier":weight,
                                 "seed":seed,"offset_K":offset,
                                 "TP_area":float(i),"FP_area":float(i),
+                                "FN_area":float(10-i),"TN_area":float(100-i),
                                 "recall":i/10,"fpr":i/100,
                             })
     assert validate_fixed_offset_monotonicity(rows) is True
@@ -135,4 +137,28 @@ def test_fixed_offset_monotonicity_rejects_counterexample_and_missing_offset():
     rows[3]["fpr"]=0.03
     rows.pop()
     with pytest.raises(ValueError,match="Missing or repeated predeclared offset"):
+        validate_fixed_offset_monotonicity(rows)
+
+def test_fixed_offset_source_denominator_drift_rejected():
+    from scripts.sweep_cmip6_v568_verified_fixed_offsets import (
+        validate_fixed_offset_monotonicity,
+    )
+    rows=[]
+    for gcm in ("AWI","BCC","CAMS"):
+        for year in (2040,2050):
+            for scenario in ("ssp245","ssp585"):
+                for weight in (1,4):
+                    for seed in (11,22,33):
+                        for i,offset in enumerate(OFFSETS_K):
+                            rows.append({
+                                "gcm":gcm,"year":year,"scenario":scenario,
+                                "model":"fno","historical_multiplier":weight,
+                                "seed":seed,"offset_K":offset,
+                                "TP_area":float(i),"FP_area":float(i),
+                                "FN_area":float(10-i),"TN_area":float(100-i),
+                                "recall":i/10,"fpr":i/100,
+                            })
+    assert validate_fixed_offset_monotonicity(rows)
+    rows[3]["TN_area"] += 0.2
+    with pytest.raises(ValueError,match="denominator conservation"):
         validate_fixed_offset_monotonicity(rows)

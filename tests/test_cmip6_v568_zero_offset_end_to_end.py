@@ -89,6 +89,12 @@ def test_84_original_source_rows_compare_each_seed(tmp_path):
     assert out["calibration_performed"] is False
     assert len(out["rows"])==84
     assert set(out["original_source_replay_differences_by_GCM"])=={"AWI","BCC","CAMS"}
+    assert set(out["verified_source_fingerprints"])=={"AWI","BCC","CAMS"}
+    for gcm,source in out["verified_source_fingerprints"].items():
+        assert len(source["manifest_sha256"])==64
+        assert len(source["archives"])==4
+        assert len(source["checkpoint_sha"])==18
+        assert source["manifest_sha256"]==digest(paths[gcm]/EXPORT_MANIFEST_FILES[gcm])
     for g,summary in out["original_source_replay_differences_by_GCM"].items():
         assert summary["verified_original_arms"]==28
         assert summary["maximum_absolute_weighted_area_difference"]==0

@@ -54,7 +54,12 @@ def sweep(audit_path,source_dirs,output_dir,verified_report=None):
     original=gate_original_source(json.loads(audit_path.read_text()))
     verified=[]
     for gcm in GCMS:
-        verified.extend(replay_one(gcm,Path(source_dirs[gcm]),original))
+        # replay_one returns (verified_rows, max_metric_differences).
+        # Extending with the tuple itself adds two objects per GCM, not 28 rows.
+        source_rows, _differences = replay_one(
+            gcm, Path(source_dirs[gcm]), original
+        )
+        verified.extend(source_rows)
     if len(verified)!=84:
         raise ValueError("BLOCKED: original source 84/84 zero-offset gate not satisfied")
 

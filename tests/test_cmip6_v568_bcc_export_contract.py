@@ -65,3 +65,9 @@ def test_source_export_keeps_seed_arrays_separate(tmp_path,monkeypatch):
         assert len([k for k in z.files if k.startswith("fno_weight_")])==6
         assert not np.array_equal(z["fno_weight_0_seed_11_TAS_K"],
                                   z["fno_weight_0_seed_22_TAS_K"])
+    invalid_months=months.copy()
+    invalid_months[29]=6
+    monkeypatch.setattr(exp,"read_bcc_91",lambda *args,**kwargs:
+                        (X,Y,invalid_months,{"mock_source":True}))
+    with pytest.raises(ValueError,match="91-day BCC target-month sequence"):
+        exp.export(frozen,{},references,references,tmp_path/"misaligned")

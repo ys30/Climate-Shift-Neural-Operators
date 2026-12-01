@@ -1,0 +1,45 @@
+name: E1 v5.68 fast native source contract smoke tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v568_zero_offset_against_v565.py'
+      - 'scripts/sweep_cmip6_v568_verified_fixed_offsets.py'
+      - 'scripts/cmip6_v568_threshold_kernel.py'
+      - 'tests/test_cmip6_v568_zero_offset_audit_gates.py'
+      - 'tests/test_cmip6_v568_zero_offset_end_to_end.py'
+      - 'tests/test_cmip6_v568_fixed_grid_sweep.py'
+      - '.github/workflows/e1-cmip6-v568-fast-source-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install only the deterministic source-audit dependencies
+        run: python -m pip install numpy pytest
+      - name: Compile original source audit and fixed offset analysis
+        run: |
+          python -m py_compile \
+            scripts/audit_cmip6_v568_zero_offset_against_v565.py \
+            scripts/sweep_cmip6_v568_verified_fixed_offsets.py \
+            scripts/cmip6_v568_threshold_kernel.py
+      - name: Run 84-row zero-offset and 372-row fixed-grid regression suite
+        run: |
+          python -m pytest -q \
+            tests/test_cmip6_v568_zero_offset_audit_gates.py \
+            tests/test_cmip6_v568_zero_offset_end_to_end.py \
+            tests/test_cmip6_v568_fixed_grid_sweep.py
+      - name: Explicitly exclude synthetic CI from scientific source verification
+        run: |
+          echo 'PASS here verifies synthetic source contracts only.'
+          echo 'Original GCM 84-row and 372-row scientific results must be produced by source-replay jobs.'

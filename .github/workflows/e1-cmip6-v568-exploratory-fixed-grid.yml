@@ -58,8 +58,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install NumPy-only exploratory analysis dependencies
-        run: python -m pip install -e '.[test]'
+      - name: Install project tests and original CAMS event-mask import dependencies
+        run: python -m pip install -e '.[test,torch,era5]'
       - name: Run complete 372-row synthetic source-gated sweep tests
         run: |
           python -m pytest -q tests/test_cmip6_v568_zero_offset_audit_gates.py tests/test_cmip6_v568_zero_offset_end_to_end.py tests/test_cmip6_v568_fixed_grid_sweep.py

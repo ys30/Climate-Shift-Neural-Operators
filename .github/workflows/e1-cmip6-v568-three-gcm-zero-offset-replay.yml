@@ -140,6 +140,9 @@ jobs:
             --awi-dir input/AWI \
             --bcc-dir input/BCC \
             --cams-dir input/CAMS \
+            --awi-source-run-id "$AWI_SOURCE_RUN" \
+            --bcc-source-run-id "$BCC_SOURCE_RUN" \
+            --cams-source-run-id "$CAMS_SOURCE_RUN" \
             --output outputs/v568_verified_84row_original_zero_offset_replay.json
       - name: Deny calibration and independent-scenario inference in verified replay report
         run: |
@@ -156,6 +159,9 @@ jobs:
           assert d["calibration_performed"] is False
           assert d["historical_calibration_verified"] is False
           assert d["no_new_model_training"] is True
+          assert all(isinstance(d["source_export_run_ids"][g],int) and
+                     d["source_export_run_ids"][g]>0
+                     for g in ("AWI","BCC","CAMS"))
           print("SOURCE VERIFIED zero-offset replay only. Historical threshold calibration NOT RUN.")
           PY
       - uses: actions/upload-artifact@v4

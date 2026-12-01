@@ -158,3 +158,18 @@ def test_incomplete_or_invalid_exporter_run_provenance_rejected(tmp_path,invalid
     with pytest.raises(ValueError,match="run ID attestation"):
         run(audit,dirs,target,source_run_ids=invalid)
     assert not target.exists()
+
+def test_formal_cli_requires_pinned_three_source_run_ids(tmp_path):
+    import subprocess
+    import sys
+    audit,dirs=build_synthetic_fixture(tmp_path)
+    cmd=[sys.executable,"-m","scripts.audit_cmip6_v568_zero_offset_against_v565",
+         "--audit-v565",str(audit),"--awi-dir",str(dirs["AWI"]),
+         "--bcc-dir",str(dirs["BCC"]),"--cams-dir",str(dirs["CAMS"]),
+         "--output",str(tmp_path/"verified.json")]
+    p=subprocess.run(cmd,capture_output=True,text=True)
+    assert p.returncode==2
+    assert "--awi-source-run-id" in p.stderr
+    assert "--bcc-source-run-id" in p.stderr
+    assert "--cams-source-run-id" in p.stderr
+    assert not (tmp_path/"verified.json").exists()

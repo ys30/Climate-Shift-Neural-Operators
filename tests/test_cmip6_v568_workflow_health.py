@@ -54,3 +54,23 @@ def test_exploratory_sweep_is_tracked_but_never_implies_source_verification():
     assert result["workflows"]["372row_fixed_offsets"]["run_id"]==568372
     assert result["all_source_exporters_success"] is False
     assert result["zero_offset_84row_verified"] is False
+
+def test_query_failure_with_stale_cached_success_is_never_reported_as_healthy():
+    latest={"databaseId":991,"status":"completed","conclusion":"success",
+            "createdAt":"2026-11-30T01:00:00Z"}
+    snapshot={label:[latest] for label in
+              ("AWI_daily_export","BCC_daily_export","CAMS_daily_export")}
+    snapshot["BCC_daily_export"]={
+        "query_failed":True,"query_error":"permission denied",
+        "runs":[latest],
+    }
+    result=summarize(snapshot)
+    assert result["all_source_exporters_success"] is False
+    assert result["workflows"]["BCC_daily_export"]["query_error"]=="permission denied"
+
+def test_incomplete_exporter_run_is_not_success_even_with_success_conclusion():
+    latest={"databaseId":992,"status":"in_progress","conclusion":"success",
+            "createdAt":"2026-11-30T01:00:00Z"}
+    snapshot={label:[latest] for label in
+              ("AWI_daily_export","BCC_daily_export","CAMS_daily_export")}
+    assert summarize(snapshot)["all_source_exporters_success"] is False

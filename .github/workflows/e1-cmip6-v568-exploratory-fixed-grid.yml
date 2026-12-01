@@ -102,12 +102,23 @@ jobs:
               CAMS) workflow=e1-cmip6-v568-cams-native-export.yml
                     artifact=e1-v568-CAMS-native-daily-original-frozen-replay ;;
             esac
-            run_id="$(gh run list --repo "$GH_REPO" --workflow "$workflow" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
-            if [[ -z "$run_id" ]]; then
-              echo "::error::No successful original $gcm source run; no exploratory sweep allowed"
-              exit 1
-            fi
+            # Do not query "latest success" here: it may differ from the
+            # exact exporter runs certified by the 84-row source attestation.
+            run_id="$(GCM="$gcm" python - <<'PY'
+          import json,os
+          from pathlib import Path
+          report=json.loads(Path("input/verified/v568_verified_84row_original_zero_offset_replay.json").read_text())
+          ids=report.get("source_export_run_ids")
+          if not isinstance(ids,dict) or set(ids)!={"AWI","BCC","CAMS"}:
+              raise SystemExit("Missing pinned 84-row source exporter run IDs")
+          run_id=ids[os.environ["GCM"]]
+          if type(run_id) is not int or run_id<=0:
+              raise SystemExit("Invalid pinned original GCM source run ID")
+          print(run_id)
+          PY
+            )"
             gh run download "$run_id" --repo "$GH_REPO" --name "$artifact" --dir "input/$gcm"
+            echo "Downloaded $gcm from exact original 84-row attested run $run_id"
           done
       - name: Reconfirm original 84 source rates then compute ALL five fixed offsets
         run: |

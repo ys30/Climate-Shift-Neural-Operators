@@ -1,0 +1,63 @@
+name: E1 v5.68 AWI direct native vs original v5.46 seed audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v568_against_original_v546_awi_seed_metrics.py'
+      - '.github/workflows/e1-cmip6-v568-awi-original-v546-source-metric-audit.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit-original-source-metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore original source v5.46 28 AWI per-seed event-day metrics
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v546-AWI-original-frozen-episode-matching-robustness
+          run-id: 46176510328
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: sources/v546
+      - name: Restore independent direct-native v5.68 372-row source experiment
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-372-direct-native-exploratory-81of84-NOT-ORIGINAL-VERIFIED
+          run-id: 46774366850
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: sources/v568
+      - name: Validate original source event-day rates without reconstructed confusion
+        run: |
+          python -m scripts.audit_cmip6_v568_against_original_v546_awi_seed_metrics \
+            --original-v546 sources/v546/e1_cmip6_v546_AWI_matching_robustness.json \
+            --direct-native-v568 sources/v568/v568_372_direct_native_exploratory_NOT_84ROW_EQUIVALENT.csv \
+            --output-dir outputs/v546_v568_original_AWI_metric_audit
+      - name: Require explicit unresolved original 84-row equivalence status
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          root=Path('outputs/v546_v568_original_AWI_metric_audit')
+          d=json.loads((root/'v546_vs_v568_AWI_original_metric_audit_manifest.json').read_text())
+          with (root/'v546_vs_v568_28_original_AWI_seed_metrics.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==28
+          assert sum(r['metrics_match_strict']=='True' for r in rows)==25
+          assert d['strict_84row_equivalence_pass'] is False
+          assert d['matched_source_rows_are_original_v546_not_only_v565_reconstruction'] is True
+          assert d['strict_mismatching_source_arms']==3
+          print('ORIGINAL v5.46 EVENT METRICS VERIFIED; EXACT SCIENTIFIC EQUIVALENCE 81/84 STILL FAILED')
+          PY
+      - name: Archive source-comparison CSV and SHA provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v568-original-v546-AWI-25of28-archived-seed-metric-comparison
+          path: outputs/v546_v568_original_AWI_metric_audit/
+          retention-days: 60
+          if-no-files-found: error

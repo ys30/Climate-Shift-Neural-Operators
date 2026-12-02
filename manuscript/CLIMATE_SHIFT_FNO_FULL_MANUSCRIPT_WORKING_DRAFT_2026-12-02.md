@@ -1,0 +1,176 @@
+# Persistent Extreme-Temperature Event Fidelity of Historical-Frozen Fourier Neural Operators Under Simulated Climate Shift
+
+**Full manuscript working draft — 2 December 2026**  
+**Submission status: NOT submitted.** The title and scientific claims remain provisional. Authors, affiliations, declarations, license, journal-specific formatting, full checkpoint model architecture details and the references must be finalized before submission.
+
+**Evidence gate:** All new fixed-offset numerical results here come from CI-reproduced source-native v5.68 simulations. They remain **EXPLORATORY**, and the separately evaluated historical v5.65 ↔ v5.68 84-row source equivalence gate remains **FAILED (81/84 matching)**. This manuscript does not claim independent Historical threshold calibration, external observational validation, or a new neural-operator architecture.
+
+## Abstract
+
+**Background.** Scientific machine-learning models used with climate simulations are increasingly evaluated beyond their historical training distributions. Aggregate forecast errors, however, need not characterize the ability to detect temporally persistent extreme-temperature events or the false-alarm burden associated with improved detection.
+
+**Methods.** We evaluated frozen, historical-trained Fourier Neural Operator (FNO) forecasts for summer daily-mean near-surface air temperature (TAS) from three independent CMIP6 general circulation model (GCM) sources: AWI, BCC and CAMS. Four correlated future target conditions per GCM combined 2040/2050 with SSP245/SSP585. We compared standard and 4× extreme-tail training weights using cosine-latitude-weighted confusion areas for events defined by at least three consecutive days above Historical-training monthly-local P95 thresholds. A prespecified additive forecast-temperature offset grid (−1, −0.5, 0, +0.5 and +1 K) assessed sensitivity of event Recall and false-positive rate (FPR), without selecting operating points using future labels. The frozen-source experimental data yielded 372 direct-native evaluation records.
+
+**Results.** At the original zero-offset operating point, 4× weighting relative to 1× increased three-day qualified event-day Recall by 3.69, 7.62 and 15.19 percentage points in AWI, BCC and CAMS, accompanied by FPR increases of 0.28, 1.37 and 1.37 points. For the 4× FNO, zero-offset mean Recall/FPR were 76.30%/5.54%, 69.80%/4.45% and 60.24%/2.74%, respectively. At +1 K forecast perturbation, Recall increased to 94.55%, 90.64% and 87.99%, alongside FPR increases to 20.88%, 18.10% and 13.11%. The incremental benefit of 4× weighting was smaller at +1 K than at 0 K. A separate provenance comparison matched 81 of 84 original reconstructed confusion records; three AWI discrepancies could each be reproduced by changing one threshold-equal float32 prediction by a single unit in the last place, although the historical causal origin remains unverified.
+
+**Conclusions.** Persistent-event evaluation exposes detection–false alarm trade-offs and threshold sensitivity that should be reported alongside conventional error metrics when assessing climate-shifted neural forecasts. These are descriptive source-GCM results for simulated daily-mean TAS, not independently calibrated operational warnings or evidence of general skill across a broad climate-model population. The three unresolved cross-version provenance discrepancies prevent a claim of exact equivalence to the older reconstructed audit.
+
+**Keywords:** scientific machine learning; Fourier neural operator; CMIP6; out-of-distribution evaluation; extreme-temperature persistence; false-positive rate; reproducible climate modeling.
+
+## 1. Introduction
+
+Climate-system emulators and statistical surrogates are increasingly used to approximate expensive simulations and to support climate-related analyses. Their scientific utility cannot be inferred from computational speed or average prediction accuracy in isolation: fitness for purpose depends on the variables, temporal scales, and downstream decisions being modeled (Tebaldi et al., 2025). Persistent high-temperature events are particularly relevant because they involve *temporal structure*, not only a distribution of single-day temperature anomalies.
+
+Neural operators provide a flexible modeling framework for learning mappings between functions. Fourier neural operator approaches have been explored for climate downscaling and transfer to unseen spatial upsampling factors (Yang et al., 2024). The development of long-running climate emulators, including LUCIE, adds evidence that neural-operator-based approaches can represent climatological variability and some statistical properties of extremes (Guan et al., 2025). Yet resolution transfer or broad climate-statistical fidelity does not imply that an individual model will correctly identify the same three-day hot periods as its reference climate simulation.
+
+Recent investigations explicitly address extrapolation and distribution shift in climate machine learning. NeuralGCM has been evaluated in hierarchical tests that include idealized uniform-warming forcing responses (Chen et al., 2026), and ACE2 and NeuralGCM have been compared with physics-based models and ERA5 on regional thermodynamic trends and extreme metrics (Rucker et al., 2026). Newer historical-only or no-analog distribution-shift benchmarks also highlight sensitivities of climate foundation models to temporal or forcing changes (Navarro et al., 2026), while seasonal-shift tests have been proposed as a pragmatic measure of climate-emulator robustness (Stanley-Clamp et al., 2026). Consequently, the novelty of the present work is **not** that climate neural networks have never been evaluated under climate shift.
+
+Instead, we focus on an application-level evaluation question that is easy to overlook when comparing only mean squared error or temperature trends: how do training emphasis and numerical operating points influence the overlap of **temporally qualified** extreme-event days, and how much additional false-alarm area accompanies higher detection? A strict event qualification rule, such as at least three consecutive days above a Historical reference percentile, can be sensitive to a single forecast value near threshold. This introduces a source-reproducibility issue as well as a decision-quality issue.
+
+We therefore combine a frozen Historical-training experiment with native-grid future-condition evaluations in three independent CMIP6 GCM sources. Our primary objectives are to (1) quantify persistent-event Recall and native event-day FPR changes associated with extreme-tail weighting, (2) characterize the resulting operating-point sensitivity under prespecified forecast-temperature offsets without fitting these offsets to future outcomes, and (3) audit numerical and source provenance for exact event-mask reproduction. We do not interpret a +1 K forecast perturbation as a physically simulated +1 K warmer climate.
+
+## 2. Materials and methods
+
+### 2.1 Climate sources and evaluation target
+
+Three CMIP6 source models are examined: AWI-CM-1-1-MR (AWI), BCC-CSM2-MR (BCC), and CAMS-CSM1-0 (CAMS). The target is the native-grid summer daily-mean near-surface air-temperature field (TAS). Each original future test condition covers 91 summer days and belongs to one of four year–scenario combinations: 2040/SSP245, 2040/SSP585, 2050/SSP245, or 2050/SSP585.
+
+There are therefore **three independent climate-model sources** and **12 correlated GCM–year–scenario evaluations**. Year, SSP, training seed, native pixels and days must not be counted as independent climate-model replications. The design evaluates simulated future-climate conditions relative to an original Historical-trained reference and does not establish skill on observed daily meteorology.
+
+### 2.2 Frozen model comparisons
+
+The original experiment used frozen historical-trained FNO model checkpoints, with 1× standard and 4× extreme-tail loss-weight configurations and three fixed seeds per configuration, for each GCM and future condition. The model-free persistence forecast is retained as a baseline at its original zero-offset definition. In total, 54 original Historical-only checkpoint identities were source-audited in the associated runs. The original training and validation partitions must be rechecked against the training manifests before journal submission; the experimental source notes describe Historical training and separately selected historical model-selection windows.
+
+A key separation is maintained between model training and evaluation: **no model retraining, checkpoint selection, threshold calibration, or forecast-offset optimization was performed using the future SSP target labels** in the 372-row sensitivity analysis. This distinction supports a leakage-aware retrospective sensitivity test but does not by itself guarantee an optimal or fully calibrated detection policy.
+
+### 2.3 Definition of persistent extreme-temperature event days
+
+Let \(T_{tij}\) denote reference daily-mean TAS in kelvin at day \(t\), latitude index \(i\), and longitude index \(j\). Let \(q_{mij}\) denote the fixed original cell-local, calendar-month-specific 95th-percentile temperature threshold derived from the Historical-training reference, for month \(m\). A day is hot when \(T_{tij}>q_{m(t)ij}\), with **strict inequality**.
+
+Define the reference event-day mask \(E_{tij}=1\) only if the day belongs to a contiguous run of **at least three** days satisfying that same-grid-cell exceedance criterion. Define predicted mask \(\widehat E_{tij}\) equivalently from the frozen forecast \(\widehat T_{tij}\). Consecutive hot days are determined within the observed original 91-day window, without borrowing artificial boundary days. This outcome is a *grid-cell event-day classification*, not an object-tracking metric or the number of distinct heatwave episodes.
+
+### 2.4 Weighted event confusion and scores
+
+Let \(w_i=\cos(\phi_i)\), where \(\phi_i\) is latitude in radians. The corresponding area-proportional event confusion terms are:
+
+\[
+\mathrm{TP}=\sum_{tij} w_i E_{tij}\widehat E_{tij},\quad
+\mathrm{FP}=\sum_{tij} w_i (1-E_{tij})\widehat E_{tij},
+\]
+\[
+\mathrm{FN}=\sum_{tij} w_i E_{tij}(1-\widehat E_{tij}),\quad
+\mathrm{TN}=\sum_{tij} w_i (1-E_{tij})(1-\widehat E_{tij}).
+\]
+
+The scores are \(\mathrm{Recall}=\mathrm{TP}/(\mathrm{TP}+\mathrm{FN})\), \(\mathrm{Precision}=\mathrm{TP}/(\mathrm{TP}+\mathrm{FP})\), and \(\mathrm{FPR}=\mathrm{FP}/(\mathrm{FP}+\mathrm{TN})\). **FPR is not \(1-\mathrm{Precision}\).** If no predicted positive event days exist, Precision is undefined and not artificially set to zero. When summarizing a GCM and a model arm, we average the 12 correlated source/seed/condition-level rates descriptively rather than silently pooling unrelated GCM-grid cells.
+
+### 2.5 Fixed forecast-temperature operating-point test
+
+For each frozen FNO source forecast, calculate \(\widehat T^\Delta_{tij}=\widehat T_{tij}+\Delta\) for each fixed \(\Delta\in\{-1,-0.5,0,+0.5,+1\}\) K. The Historical threshold \(q\) and reference \(T\) never change. Repeat event qualification and weighted confusion accounting for each offset. Persistence is included **only at \(\Delta=0\) K**, to preserve the unchanged baseline.
+
+This design yields \(3\ \mathrm{GCMs}\times4\ \mathrm{conditions}\times[(2\ \mathrm{weights}\times3\ \mathrm{seeds}\times5\ \mathrm{offsets})+1\ \mathrm{persistence}]=372\) records. Across the six FNO seed arms per GCM, TP and FP area and both Recall and FPR are nondiminishing as the additive forecast offset increases; this monotonicity is an expected event-mask invariant, not evidence of model predictive success or climate signal attribution.
+
+### 2.6 Frozen-data reproducibility and discrepancy protocol
+
+The experiment loads original native daily forecast archives, checks input-file and frozen-checkpoint hashes, enforces all 372 source identities, and compares zero-offset source-native results with an older reconstructed original 84-row audit. All 84 comparisons are preserved in the output. A mismatch against the original pre-existing strict tolerance constitutes a source-equivalence failure; the script does not widen tolerances or substitute corrected values. The 372-row direct-native results are explicitly tagged as **exploratory and not original-source-equivalent**.
+
+### 2.7 Statistical treatment
+
+Results are descriptive. For each GCM, report arithmetic means over three training seeds and four correlated future conditions. No hypothesis tests, pseudo-independent pixel bootstrap, or climate-model population CIs are reported. The independent source sample is **n=3 GCMs**, with too little independent climate-model replication to justify broad significance claims.
+
+## 3. Results
+
+### 3.1 Extreme-tail weighting increases event detection and false alarms
+
+At zero forecast perturbation, 4× weighting improved three-day qualified event Recall in AWI, BCC, and CAMS relative to 1×, but also increased false positives (Table 1). The recall increments were +3.693, +7.617, and +15.185 percentage points. The corresponding native FPR changes were +0.276, +1.368, and +1.366 points. The positive direction is also present in the separate original v5.65 reconstructed source audit, though that audit and the v5.68 direct-native stream must not be treated as numerically identical because the strict 84-record replay did not fully pass.
+
+**Table 1.** Unshifted, direct-native event-day Recall and native FPR, descriptive means (%) within each GCM.
+
+| GCM | FNO 1× Recall | FNO 1× FPR | FNO 4× Recall | FNO 4× FPR | ΔRecall, pp | ΔFPR, pp |
+|---|---:|---:|---:|---:|---:|---:|
+| AWI | 72.610 | 5.263 | 76.303 | 5.538 | +3.693 | +0.276 |
+| BCC | 62.181 | 3.082 | 69.798 | 4.450 | +7.617 | +1.368 |
+| CAMS | 45.055 | 1.374 | 60.240 | 2.740 | +15.185 | +1.366 |
+
+Individual column values and differences are calculated from unrounded source means; differences between already-rounded entries may be 0.001 pp.
+
+### 3.2 Forecast-temperature perturbations shift the detection–false alarm operating point
+
+The prespecified offsets produced systematic, large changes to the Recall–FPR position (Figure 1; Table 2). For the 4× configuration, the AWI mean Recall/FPR changed from 41.463%/1.010% at −1 K to 76.303%/5.538% at 0 K and 94.552%/20.877% at +1 K. BCC and CAMS showed the same qualitative increase in detection together with increased false alarms. Since this test deliberately adds kelvin to **forecasted** temperature, it should not be described as an experiment directly changing greenhouse forcing or actual climate temperature.
+
+**Table 2.** Three representative prespecified offsets for 4× FNO; mean event-day Recall/FPR (%).
+
+| GCM | −1 K | 0 K | +1 K |
+|---|---|---|---|
+| AWI | 41.463 / 1.010 | 76.303 / 5.538 | 94.552 / 20.877 |
+| BCC | 31.140 / 0.622 | 69.798 / 4.450 | 90.638 / 18.096 |
+| CAMS | 24.765 / 0.386 | 60.240 / 2.740 | 87.990 / 13.107 |
+
+The full −0.5 K and +0.5 K records, along with all seed-specific data, remain in the independently executed 372-row GitHub Actions artifact, rather than being inferred from these three displayed settings.
+
+### 3.3 Training-weight differences depend on the evaluation operating point
+
+The incremental advantage of high-tail training was not constant across the offset grid (Figure 2). From 0 to +1 K, the 4×−1× Recall gain fell from +3.693 to +1.173 pp for AWI, +7.617 to +2.897 pp for BCC, and +15.185 to +7.997 pp for CAMS. The incremental 4×−1× FPR cost increased from +0.276 to +0.455 pp, +1.368 to +2.271 pp, and +1.366 to +3.768 pp, respectively. This within-source descriptive pattern indicates that an apparent model advantage cannot be discussed independently of the fixed operating point used to define an extreme event.
+
+### 3.4 A single float32 threshold edge can alter a multi-day event mask
+
+Cross-version comparison of the 84 original zero-offset confusion records yielded 81 strict matches. The three exceptions occur only in AWI source predictions and affect small weighted confusion areas, not the independently reproduced reference-event denominators. In each anomalous case a *read-only* adjustment of a single source forecast value lying exactly at P95 to the immediate next representable \(\mathrm{float32}\) value reproduces the older reconstructed confusion difference. The identified mechanisms change the qualification of one or more event days within a three-day run. This is a **sufficient counterfactual mechanism**, not proof of what the unarchived historical source inference actually predicted. Strict equivalence therefore remains unresolved, not silently passed.
+
+## 4. Discussion
+
+### 4.1 Event fidelity reveals model behavior not captured by mean error alone
+
+An event definition requiring three consecutive above-threshold days maps continuous temperature predictions into nonlinear temporal classifications. Near-threshold variations can propagate beyond a single forecast-day label because a changed day may complete or break a qualifying run. Thus, event-day Recall, FPR and physical continuity should accompany ordinary forecast-error measures in evaluations intended to address persistent climate extremes.
+
+### 4.2 Higher extreme detection entails a measurable false-alarm burden
+
+The three GCM members consistently showed improved Recall with increased high-tail training weight, accompanied by higher FPR. This empirical trade-off matters whenever missed events and false alarms have different costs. The present experiment does not choose an optimized warning threshold, specify real service budgets, or establish which model is preferred for a given application. Such selection requires an independent threshold-calibration design and decision context.
+
+### 4.3 Operating-point dependence complicates claims of superior extreme-event skill
+
+The 4× training-weight gain declined at +1 K forecast offset relative to the zero-offset reference, while the incremental false-alarm cost increased. This result makes the evaluation threshold/operating point central to model comparisons. In particular, it should not be interpreted as a causal response of FNO robustness to one kelvin of simulated climate warming: the fixed offsets perturb *predicted* temperatures on the same unchanged reference targets.
+
+### 4.4 Integrity checks can expose numerical failure modes
+
+The three AWI cross-version differences illustrate an important methodological issue: strict, discrete event metrics can be sensitive to floating-point equality at a cell-local threshold. The original single-ULP counterfactual shows why arbitrary numerical tolerances could make source verification appear successful while erasing a real event-classification difference. The solution is to retain frozen source files, original thresholds, run identities and disagreement reports, not to force an exact pass by modifying one of the input datasets.
+
+### 4.5 Limitations and research extensions
+
+Only three independent GCM sources are included; within-GCM future scenarios, years, seeds and pixels are correlated. The outcomes use native-grid daily-mean TAS from simulated climate members and are not observational heatwave predictions, daily maximum-temperature impacts or human-health risk estimates. A fixed temperature perturbation is not a physically forced climate-change simulation. This analysis omits an independent Historical calibration/test split for selecting a real decision threshold, and it does not benchmark numerous architectures or unseen real-weather stations. Finally, strict original source-equivalence is unresolved at 81/84. These constraints limit generalization and any publication claim of universal FNO superiority.
+
+Future work should (i) restore or independently reproduce exact older AWI source predictions and their inference environment where feasible; (ii) implement an unambiguously leakage-free Historical-only calibration/held-out evaluation; (iii) expand independent GCMs and reference extreme-event definitions; and (iv) test observations and alternative model families under a consistent split, rather than only varying decision points of the existing frozen FNOs.
+
+## 5. Conclusions
+
+Historical-frozen FNOs evaluated on three CMIP6 sources demonstrate a clear descriptive trade-off: higher extreme-tail weighting improves the Recall of qualifying persistent extreme-temperature event days but increases false-positive event area. A prespecified forecast-temperature sensitivity experiment indicates that the relative advantage of high-tail weighting depends substantially on the operating point. Threshold-level float32 forensics further reveal why rigorous source provenance is necessary for discrete event metrics. These results support reporting multi-day event detection and false alarms alongside conventional mean-error scores, while leaving the broader question of independently calibrated, observationally validated climate-shift generalization open.
+
+## Figure captions
+
+**Figure 1.** Three-GCM direct-native event-day Recall–FPR operating curves for frozen FNO 1× and 4× models at the prespecified forecast-temperature perturbations −1, −0.5, 0, +0.5 and +1 K. Each source-specific value averages three frozen seeds and four correlated year×SSP conditions. Marker highlighting denotes the original 0 K operating point. Curves are exploratory sensitivity diagnostics and were not used to calibrate an alert decision. Only three independent GCM members are represented; original cross-version source equivalence remains 81/84.
+
+**Figure 2.** FNO 4× minus FNO 1× event-day Recall and FPR differences in percentage points across the five fixed forecast offsets, shown separately for AWI, BCC and CAMS. The source-native data indicate changes in both sensitivity and incremental false alarms with operating point. Connected markers are not independent replicates. No inference about physical response to climate warming is made from these artificial forecast perturbations.
+
+## Data and code availability
+
+The source code and experiment audit are maintained in the [Climate-Shift-Neural-Operators repository](https://github.com/ys30/Climate-Shift-Neural-Operators). The immutable GitHub Actions [372-row source-native exploration](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850) and [CSV/manifest artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850/artifacts/15555207262) document fixed input run IDs, source SHA hashes, original zero-offset mismatch diagnostics and complete CSV results. The [two-figure CI job](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46980345130) regenerates PNG and SVG versions from the archived original results. No original raw CMIP6 fields or all model checkpoints are claimed to be bundled in the small manuscript file. Prior to submission, ensure dataset access conditions and stable public archival identifiers are documented; GitHub Actions artifact retention is not permanent research-data archiving.
+
+## Author contributions / declarations — placeholders
+
+- **Author list, affiliations, corresponding author:** [REQUIRED].
+- **Conceptualization, methodology, software, validation, formal analysis, writing:** [REQUIRED: author-specific attribution].
+- **Funding and grant numbers:** [REQUIRED].
+- **Competing interests:** [REQUIRED].
+- **Data access and code archival DOI:** [REQUIRED: stable repository/Zenodo or equivalent, licensing].
+- **AI-assisted editing statement:** [REQUIRED: match target journal policy; independently verify all claims and sources].
+
+## References — working list (metadata to recheck at submission)
+
+1. Yang, Q., Hernandez-Garcia, A., Harder, P., Ramesh, V., Sattigeri, P., Szwarcman, D., Watson, C. D., & Rolnick, D. (2024). Fourier Neural Operators for Arbitrary Resolution Climate Data Downscaling. *Journal of Machine Learning Research*, 25(420), 1–30. https://www.jmlr.org/papers/v25/23-0597.html
+2. Tebaldi, C., Selin, N. E., Ferrari, R., & Flierl, G. (2025). Emulators of Climate Model Output. *Annual Review of Environment and Resources*, 50, 709–737. https://doi.org/10.1146/annurev-environ-012125-085838
+3. Guan, Y., et al. (2025). LUCIE: A Lightweight Uncoupled Climate Emulator With Long-Term Stability and Physical Consistency. *Journal of Advances in Modeling Earth Systems*, 17(11), e2025MS005152. https://doi.org/10.1029/2025MS005152
+4. Chen, et al. (2026). Hierarchical Testing of a Hybrid Machine Learning-Physics Global Atmosphere Model. *AGU Advances*, 7, e2025AV002075. https://doi.org/10.1029/2025AV002075
+5. Rucker, K., et al. (2026). Benchmarking Regional Thermodynamic Trends in an AI Emulator, ACE2, and a Hybrid Model, NeuralGCM. *Geophysical Research Letters*, 53, e2025GL120185. https://doi.org/10.1029/2025GL120185
+6. Navarro, M. C. A., Li, G., Wolf, T., & Perez-Ortiz, M. (2026). Assessing the Robustness of Climate Foundation Models under No-Analog Distribution Shifts. *arXiv preprint* 2603.23043. https://arxiv.org/abs/2603.23043
+7. Stanley-Clamp, B., Lei, A., Christensen, H. M., & Posner, I. (2026). No Epoch Like the Present: Robust Climate Emulation Requires Out-of-Distribution Generalisation. *arXiv preprint* 2605.22248. https://arxiv.org/abs/2605.22248
+
+**Authors and metadata for entries containing “et al.” must be completed using official bibliographic records. Papers without a peer-reviewed version are labeled as preprints.**

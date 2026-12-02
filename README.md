@@ -17,6 +17,10 @@ Working question: **Do neural operators generalize to a warmer climate?** This p
 
 **No future-SSP threshold selection, unverified source-success assertions, 12-independent-GCM claims, or statistical confidence intervals derived from correlated scenario/year/seed/pixel observations.** The currently verified numeric tradeoff remains the v5.65/v5.66 original three-GCM source audit below.
 
+### E1 v5.68 exploratory native threshold sensitivity — reproducible CI success
+
+The [separate direct-native frozen 372-row offset experiment #46774366850](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850) **completed successfully** and uploaded artifact [15555207262](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850/artifacts/15555207262). It contains the SHA-pinned 372 source/seed/offset records, 30 descriptive means and all 84 source discrepancy records. [Manuscript-ready results with provenance and exact numerical summaries](docs/E1_V568_CI_REPRODUCED_DIRECT_NATIVE_FIXED_GRID_RESULTS_2026-12-02.md). **This confirms reproducibility of a distinct exploratory analysis; original v5.65 reconstruction equivalence is 81/84 (FAILED), and no independent Historical calibration has been run.**
+
 ## E1 v5.65–v5.66: true false-positive rate and event-day confusion **VERIFIED SUCCESS**
 
 [**Original source-frozen 3-GCM weighted TP/FP/FN/TN and FPR audit #46237399588**](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46237399588) · [84 per-seed native weighted confusion matrices, 12 correlated year×SSP cases, 3 independent GCM summaries](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46237399588/artifacts/15299838602) · [**v5.66 manuscript-ready Results and source denominator protocol**](docs/E1_V566_VERIFIED_EVENT_DAY_FPR_TRADEOFF_RESULTS.md).

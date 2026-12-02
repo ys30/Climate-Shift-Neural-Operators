@@ -23,6 +23,49 @@ def render(raw_csv,means_csv,outdir):
     means=load(means_csv)
     if len(raw)!=372 or len(means)!=30:
         raise ValueError("Require exact CI-reproduced 372 source rows and 30 means")
+    # Explicitly guard the complete source cohort, not just row counts and
+    # arithmetic averages. In particular, no synthetic or different export
+    # may silently be relabeled as the pinned successful CI experiment.
+    exporter_runs={"AWI":46744129282,"BCC":46737630758,
+                   "CAMS":46744129159}
+    observed=set()
+    for row in raw:
+        g=row["gcm"]
+        if g not in exporter_runs or int(row["source_run_id"])!=exporter_runs[g]:
+            raise ValueError("Source exporter run provenance differs from pinned CI data")
+        y,ssp=int(row["year"]),row["scenario"]
+        if y not in (2040,2050) or ssp not in ("ssp245","ssp585"):
+            raise ValueError("Unexpected native GCM year/SSP condition")
+        model=row["model"]
+        o=float(row["offset_K"])
+        if model=="persistence":
+            if o!=0 or row["historical_multiplier"] not in ("","None") or row["seed"] not in ("","None"):
+                raise ValueError("Invalid persistence baseline provenance")
+            weight=None
+            seed=None
+        elif model=="fno":
+            weight=int(row["historical_multiplier"])
+            seed=int(row["seed"])
+            if weight not in W or seed not in (11,22,33) or o not in O:
+                raise ValueError("Invalid frozen FNO arm/seed/offset")
+        else:
+            raise ValueError("Unknown frozen original source model")
+        for field in ("recall","fpr"):
+            value=float(row[field])
+            if not np.isfinite(value) or not 0<=value<=1:
+                raise ValueError("Invalid event-day detection rate")
+        observed.add((g,y,ssp,model,weight,seed,o))
+    expected_raw={
+        (g,y,ssp,"persistence",None,None,0.0)
+        for g in G for y in (2040,2050) for ssp in ("ssp245","ssp585")
+    }
+    expected_raw.update(
+        (g,y,ssp,"fno",w,seed,o)
+        for g in G for y in (2040,2050) for ssp in ("ssp245","ssp585")
+        for w in W for seed in (11,22,33) for o in O
+    )
+    if observed!=expected_raw:
+        raise ValueError("Missing or duplicated original GCM/condition/seed/offset identity")
     if len({(r["gcm"],r["year"],r["scenario"],r["model"],
              r["historical_multiplier"],r["seed"],r["offset_K"]) for r in raw})!=372:
         raise ValueError("Duplicated native original seed or offset")

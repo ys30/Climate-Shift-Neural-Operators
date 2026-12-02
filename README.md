@@ -39,6 +39,10 @@ In a prespecified **372-row sensitivity analysis**, additive forecast-temperatur
 
 A particularly instructive reproducibility finding: **three of 84 strict original-source comparison records differ** for AWI. A single threshold-equal `float32` forecast value moved up by one representable step reproduces the difference in each case—illustrating how ≥3-day event logic can amplify near-threshold numerical changes. This counterfactual identifies a sufficient mechanism but does not establish the historical cause; the original 84/84 equivalence gate remains **failed**. [Technical forensics](docs/E1_V568_AWI_ONE_ULP_P95_BOUNDARY_FORENSICS_2026-12-01.md).
 
+## Literature-backed research positioning
+
+The [Introduction and 2024–2026 related-work review](docs/E1_V568_INTRODUCTION_LITERATURE_POSITIONING_2026-12-02.md) evaluates existing FNO downscaling, SFNO climate emulation, idealized warming tests, and recent historical-only OOD work. The defensible research contribution is **persistent-event detection and false-alarm evaluation under frozen-Historical CMIP6 source shifts**, together with reproducible threshold-boundary forensics—not a claim to invent FNO or to be the first climate OOD study.
+
 ## Manuscript development
 
 A consolidated, evidence-linked **[Results + Discussion + Supplementary Methods working draft](docs/E1_V568_CONSOLIDATED_RESULTS_DISCUSSION_SUPPLEMENTARY_METHODS_DRAFT.md)** is now available. It covers persistent extreme-event Recall/FPR trade-offs across three CMIP6 source members, the prespecified 372-row temperature-perturbation experiment, weighting–operating-point interactions, scientific reproducibility and the unresolved three AWI source-equivalence differences. **Draft only: not submitted, not independently Historical-calibrated, exact source equivalence 81/84 (failed).**

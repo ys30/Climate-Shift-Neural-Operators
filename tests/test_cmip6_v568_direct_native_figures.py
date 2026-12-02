@@ -3,6 +3,11 @@ import csv
 import os
 from pathlib import Path
 import pytest
+
+# Matplotlib belongs to the optional figure workflow, not the core/test extra.
+# In the dedicated figure workflow it is installed and these tests run in full;
+# in ordinary unit CI avoid failing collection on an optional dependency.
+pytest.importorskip("matplotlib")
 from scripts.render_cmip6_v568_direct_native_figures import render
 
 @pytest.fixture

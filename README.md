@@ -43,6 +43,10 @@ A particularly instructive reproducibility finding: **three of 84 strict origina
 
 The [Introduction and 2024–2026 related-work review](docs/E1_V568_INTRODUCTION_LITERATURE_POSITIONING_2026-12-02.md) evaluates existing FNO downscaling, SFNO climate emulation, idealized warming tests, and recent historical-only OOD work. The defensible research contribution is **persistent-event detection and false-alarm evaluation under frozen-Historical CMIP6 source shifts**, together with reproducible threshold-boundary forensics—not a claim to invent FNO or to be the first climate OOD study.
 
+## Full manuscript draft — 2 December 2026
+
+The [**complete English working paper**](manuscript/CLIMATE_SHIFT_FNO_FULL_MANUSCRIPT_WORKING_DRAFT_2026-12-02.md) now combines an abstract, literature-backed Introduction, source-locked Methods, two result tables, multi-GCM event-detection Results, Discussion, figure captions, Data and Code Availability, author/declaration placeholders, and a working bibliography. It distinguishes **CI-reproduced direct-native exploratory results** from the older source-reconstructed audit, whose strict cross-version equivalence remains **81/84, FAILED**. **Working draft only; not submitted or independently Historical-calibrated.**
+
 ## Manuscript development
 
 A consolidated, evidence-linked **[Results + Discussion + Supplementary Methods working draft](docs/E1_V568_CONSOLIDATED_RESULTS_DISCUSSION_SUPPLEMENTARY_METHODS_DRAFT.md)** is now available. It covers persistent extreme-event Recall/FPR trade-offs across three CMIP6 source members, the prespecified 372-row temperature-perturbation experiment, weighting–operating-point interactions, scientific reproducibility and the unresolved three AWI source-equivalence differences. **Draft only: not submitted, not independently Historical-calibrated, exact source equivalence 81/84 (failed).**

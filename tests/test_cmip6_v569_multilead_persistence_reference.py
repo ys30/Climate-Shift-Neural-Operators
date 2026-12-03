@@ -30,7 +30,7 @@ def make_archives(tmp_path,tamper=False):
         for y in (2040,2050):
             for ssp in ("ssp245","ssp585"):
                 # June1 through Aug31 inclusive = 92 native samples.
-                series=np.full((92,2,3),300.,dtype=np.float32)
+                series=np.full((92,2,3),300. + {"AWI":0.0,"BCC":0.1,"CAMS":0.2}[gcm] + (y-2040)*0.001 + (0.01 if ssp=="ssp585" else 0.),dtype=np.float32)
                 series[13:20]+=4.
                 series[32:40]+=4.
                 series[63:69]+=4.

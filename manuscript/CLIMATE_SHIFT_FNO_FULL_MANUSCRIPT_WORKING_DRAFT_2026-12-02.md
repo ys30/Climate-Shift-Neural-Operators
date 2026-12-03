@@ -176,11 +176,53 @@ Historical-frozen FNOs evaluated on three CMIP6 sources demonstrate a descriptiv
 
 **Figure 2.** FNO 4× minus FNO 1× event-day Recall and FPR differences in percentage points across the five fixed forecast offsets, shown separately for AWI, BCC and CAMS. The source-native data indicate changes in both sensitivity and incremental false alarms with operating point. Connected markers are not independent replicates. No inference about physical response to climate warming is made from these artificial forecast perturbations.
 
-## Planned extension: true multiday forecast horizons (not current FNO results)
+## Additional exploratory analysis: true 1-, 3-, and 5-day forecast lead times (v5.69)
 
-The current main tables report **retrospective three-day event qualification of one-step-ahead predictions**, not three-day-advance event warnings. To explicitly separate event *duration* from forecast *lead*, a new predeclared extension uses 1-, 3- and 5-native-day ahead predictions on exactly the same **87 target days (6 June–31 August)** in each of the original 12 correlated future conditions. An automated [source-native Persistence implementation](../scripts/analyze_cmip6_v569_multilead_persistence_reference.py) and its [GitHub Actions reproducibility job](../.github/workflows/e1-cmip6-v569-common-target-multilead-persistence.yml) compute lead-h Persistence predictions from the actual reference TAS at target day minus h, followed by the original cell-local Historical-P95 and ≥3-day event-day verification on the common target support. These are **new exploratory Persistence-only diagnostics** and are not added to the present Results until their CI has completed successfully.
+**Scope separation:** Unlike the main 91-day one-step Results, this extension evaluates a **common 87-target-day window (6 June–31 August)** with genuine h-day lead-time forecasts. The three-day event *duration* is unchanged, but it is distinct from prediction *lead time*. This section describes one **three-GCM Persistence-only** analysis and one **single-case AWI FNO** pilot; it does **not** claim a complete three-GCM multistep FNO comparison. Both new independent CI workflows completed successfully and archived exact source-backed CSV/manifests (see [v5.69 detailed audit](../docs/E1_V569_CI_VERIFIED_MULTILEAD_PERSISTENCE_AND_AWI_FNO_PILOT_2026-12-03.md)).
 
-A valid future FNO comparison will initialize each 1-/3-/5-day prediction at the same source day as Persistence and **recursively apply original Historical-frozen FNO checkpoints without teacher forcing**, restoring original source-specific normalization at every stage. Each 87-day model trajectory will be validated against the original one-step 87-day subset, with any source mismatches preserved. Existing 372-row fixed-offset one-step source forecasts **cannot** by themselves provide 3-/5-day advance FNO predictions. A completed Persistence baseline alone must not be interpreted as a trained-FNO multistep finding. Complete preregistered matching rules and validation gates are documented in the [horizon-specific experiment protocol](../docs/E1_V569_MULTILEAD_COMPARISON_PROTOCOL_AND_GATES.md).
+### Multiday target and methods
+
+For all lead times (h\in\{1,3,5\}), each forecast targets the same 87 days. Persistence predicts TAS at target time (t) using native TAS at origin (t-h). For a single original AWI-CM-1-1-MR 2040 SSP245 case, we restore original Historical-trained FNO 1× and 4× checkpoints and obtain genuine multistep forecasts through recursive application of the same frozen one-day operator with **no teacher forcing**. Model outputs, not the intervening reference days, supply all intermediate states. Event metrics are generated from the 87-day sequence of each fixed-h forecast, with the original Historical local-month P95 and ≥3-day continuous qualification. The published original 91-day source-equivalence audit remains separate and failed (81/84).
+
+### Three-GCM Persistence-only results
+
+**Table 3.** Native-source Persistence event-day Recall, FPR and temperature RMSE by true forecast lead. Four year–SSP target conditions per GCM are correlated and averaged descriptively.
+
+| GCM | Lead (days) | Event Recall (%) | FPR (%) | RMSE (K) |
+|---|---:|---:|---:|---:|
+| AWI | 1 | 83.07 | 4.29 | 1.720 |
+| AWI | 3 | 54.70 | 11.37 | 3.040 |
+| AWI | 5 | 42.02 | 14.08 | 3.245 |
+| BCC | 1 | 85.83 | 3.39 | 2.242 |
+| BCC | 3 | 61.83 | 8.82 | 3.836 |
+| BCC | 5 | 51.91 | 10.61 | 4.217 |
+| CAMS | 1 | 79.09 | 2.46 | 1.984 |
+| CAMS | 3 | 44.37 | 6.63 | 3.107 |
+| CAMS | 5 | 30.68 | 8.04 | 3.439 |
+
+Within all three GCMs, Persistence event Recall decreased substantially and both FPR and RMSE increased as lead extended from one to five days. This provides a source-backed horizon-specific benchmark but is **not yet evidence** of multi-GCM FNO superiority or any operational event warning utility.
+
+### Single-case original-frozen autoregressive FNO pilot
+
+**Table 4.** AWI **2040 SSP245 only**, mean of three frozen FNO seeds per weight and matched Persistence, identical 87 target days.
+
+| Lead (days) | Model | Recall (%) | FPR (%) | RMSE (K) |
+|---|---|---:|---:|---:|
+| 1 | Persistence | 83.32 | 3.86 | 1.712 |
+| 1 | FNO 1× | 73.54 | 5.06 | 1.580 |
+| 1 | FNO 4× | 77.54 | 5.23 | 1.584 |
+| 3 | Persistence | 53.70 | 10.76 | 3.048 |
+| 3 | FNO 1× | 47.26 | 13.24 | 2.890 |
+| 3 | FNO 4× | 53.13 | 13.76 | 2.944 |
+| 5 | Persistence | 39.67 | 13.04 | 3.256 |
+| 5 | FNO 1× | 38.73 | 19.96 | 3.299 |
+| 5 | FNO 4× | 44.88 | 20.10 | 3.381 |
+
+In this one pilot condition, the FNO 4× Recall deficit against Persistence narrowed from −5.78 pp (lead 1) to approximately −0.58 pp (lead 3), and shifted to a +5.21 pp Recall difference at lead 5. Importantly, the lead-5 FNO 4× also incurred **+7.05 pp FPR** and **+0.125 K RMSE** relative to Persistence. These results represent a model-by-lead detection trade-off rather than unambiguous FNO superiority. The pilot has **one independent GCM member and one selected year–SSP condition**, thus cannot establish consistency of this crossover across climate sources.
+
+The one-day re-inference check matched the original archived FNO output within **3.05×10⁻⁵ K maximum absolute difference**, not bitwise equality. The old original Historical NPZ artifact had expired; the original derivation code was rerun and original frozen-checkpoint and source-verification gates passed before rollout. New results retain their independent source hashes and are not claimed to resolve the pre-existing strict 81/84 cross-version equivalence discrepancy.
+
+**Required before moving this extension into the main generalized conclusions:** reproduce all remaining three-GCM conditions and frozen seeds at each horizon, verify the model-architecture and Historical-source frozen provenance independently for BCC and CAMS, evaluate lead-time-by-model contrasts by independent GCM, and report competing Recall/FPR/RMSE behavior without pseudo-replicate significance claims.
 
 ## Data and code availability
 

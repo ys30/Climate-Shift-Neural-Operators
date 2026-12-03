@@ -224,6 +224,28 @@ The one-day re-inference check matched the original archived FNO output within *
 
 **Required before moving this extension into the main generalized conclusions:** reproduce all remaining three-GCM conditions and frozen seeds at each horizon, verify the model-architecture and Historical-source frozen provenance independently for BCC and CAMS, evaluate lead-time-by-model contrasts by independent GCM, and report competing Recall/FPR/RMSE behavior without pseudo-replicate significance claims.
 
+## Additional CI-verified v5.70: AWI four-condition true multiday FNO rollout
+
+A separate [source-backed v5.70 experiment](../docs/E1_V570_CI_VERIFIED_AWI_FOUR_CONDITION_RECURSIVE_RESULTS_2026-12-03.md) has now expanded the single AWI 2040 SSP245 pilot above to **all four original AWI 2040/2050 × SSP245/SSP585 future test conditions**. The [successful CI run #47169702386](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47169702386) produced 84 condition × lead × original arm records, including 72 frozen-FNO and 12 Persistence records. All use the same 87 target days, lead horizons 1, 3, and 5 days, historical thresholds, no future training and no teacher forcing. Twenty-four original FNO one-day archive replay checks yielded a maximum numerical difference of (3.0518\times10^{-5}\) K (within the predeclared 0.001 K pilot gate). This **does not** resolve the earlier 81/84 historical source equivalence failure.
+
+**Table 5.** AWI four-condition descriptive mean event-day Recall, FPR and RMSE at true forecast lead horizons, with the three FNO training seeds first averaged within condition.
+
+| Lead (days) | Model | Recall (%) | FPR (%) | RMSE (K) |
+|---:|---|---:|---:|---:|
+| 1 | Persistence | 83.070 | 4.288 | 1.720 |
+| 1 | FNO 1× | 72.748 | 5.520 | 1.573 |
+| 1 | FNO 4× | 76.426 | 5.812 | 1.578 |
+| 3 | Persistence | 54.704 | 11.375 | 3.040 |
+| 3 | FNO 1× | 47.508 | 13.643 | 2.851 |
+| 3 | FNO 4× | 52.441 | 14.569 | 2.908 |
+| 5 | Persistence | 42.017 | 14.075 | 3.245 |
+| 5 | FNO 1× | 40.182 | 19.501 | 3.217 |
+| 5 | FNO 4× | 44.519 | 20.602 | 3.310 |
+
+The FNO 4× minus Persistence Recall contrast moved from −6.644 percentage points at 1 day to −2.264 points at 3 days and **+2.502 points at 5 days**. In all four original AWI year×SSP conditions separately, the 5-day Recall contrast was positive (+5.215, +3.415, +0.367, and +1.012 points, respectively). However, corresponding **5-day FPR increases were also positive in all four conditions** (+7.052, +5.906, +5.999 and +7.148 points), with a +6.526 pp increase in the overall AWI descriptive mean. The 5-day FNO 4× RMSE was worse by +0.065 K on average. Thus, a reproducible AWI-specific crossover in event **Recall** with increasing lead time cannot be equated to superior forecast quality or more effective warning decisions.
+
+**Scope limit:** These four year–scenario conditions remain correlated within **one** independent GCM. BCC and CAMS **recursive FNO** results have not yet been evaluated under this horizon-specific design. The three-GCM Persistence-only result in Table 3 cannot be substituted for a three-GCM FNO experiment. No multi-GCM generalization, confidence intervals or journal publication claim follows from the present AWI expansion.
+
 ## Data and code availability
 
 The matched [Persistence-versus-FNO original-condition baseline audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47036284405) provides 36 group means and 24 matched contrasts, with source artifact #15684699105. The source code and experiment audit are maintained in the [Climate-Shift-Neural-Operators repository](https://github.com/ys30/Climate-Shift-Neural-Operators). The immutable GitHub Actions [372-row source-native exploration](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850) and [CSV/manifest artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850/artifacts/15555207262) document fixed input run IDs, source SHA hashes, original zero-offset mismatch diagnostics and complete CSV results. The [two-figure CI job](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46980345130) regenerates PNG and SVG versions from the archived original results. No original raw CMIP6 fields or all model checkpoints are claimed to be bundled in the small manuscript file. Prior to submission, ensure dataset access conditions and stable public archival identifiers are documented; GitHub Actions artifact retention is not permanent research-data archiving.

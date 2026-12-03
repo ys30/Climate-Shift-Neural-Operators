@@ -1,6 +1,6 @@
 # E1 v5.70 — Four-condition AWI frozen-FNO recursive experiment
 
-**Status at creation:** Implementation submitted; [source-backed Actions run #47169702386](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47169702386) not yet verified at the time of this document. Do not report new v5.70 numerical outcomes before CI has succeeded and source CSVs have been inspected.
+**Status updated 2026-12-03:** [source-backed Actions run #47169702386](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47169702386) has **SUCCEEDED**, its artifact **15761197486** was inspected, and the full 84-record input and 9-row source means were verified. The complete numeric findings and evidence limits are now documented in the [v5.70 CI-verified results](E1_V570_CI_VERIFIED_AWI_FOUR_CONDITION_RECURSIVE_RESULTS_2026-12-03.md). Four conditions remain **one independent GCM**, and the historical 81/84 strict replay issue is unchanged.
 
 ## Design
 

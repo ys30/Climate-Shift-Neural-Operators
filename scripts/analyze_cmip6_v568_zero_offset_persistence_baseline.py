@@ -72,17 +72,13 @@ def run(source_csv,output_dir):
                         raise ValueError("Incomplete seed-averaged zero-offset FNO arm")
                     baseline={metric:float(original[metric]) for metric in MEASURES}
                     fno={metric:statistics.mean(float(a[metric]) for a in arms) for metric in MEASURES}
-                    for model,vals,n in (("Persistence",baseline,1),(f"FNO {w}x",fno,3)):
+                    for model,vals,n in (([("Persistence",baseline,1)] if w==1 else [])+[(f"FNO {w}x",fno,3)]):
                         records.append({"gcm":g,"year":y,"scenario":ssp,"arm":model,
                                         "seeds_per_condition":n,
                                         **{f"mean_{k}":vals[k] for k in MEASURES}})
                     pairs.append({"gcm":g,"year":y,"scenario":ssp,"weight":w,
                                   **{f"delta_fno_minus_persistence_{k}_pp":
                                      100*(fno[k]-baseline[k]) for k in MEASURES}})
-    # Persistence must be reported once for each GCM-year-SSP, not copied twice
-    records=[v for v in records if v["arm"]!="Persistence" or v["arm"]=="Persistence" and
-             (v["gcm"],v["year"],v["scenario"]) not in
-             {(p["gcm"],p["year"],p["scenario"]) for p in records[:records.index(v)] if p["arm"]=="Persistence"}]
     if len(records)!=36 or len(pairs)!=24:
         raise ValueError(f"Unexpected 12 baseline + 24 FNO groups: {len(records)}, {len(pairs)}")
     means=[]

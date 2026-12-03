@@ -1,0 +1,125 @@
+name: E1 v5.71 BCC CAMS four-case frozen recursive FNO 1 3 5
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v571_bcc_cams_four_case_recursive_fno.py'
+      - '.github/workflows/e1-cmip6-v571-bcc-cams-recursive-four-case.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-frozen-four-case:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - gcm: BCC
+            source_run: 46737630758
+            source_artifact: e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed
+            historical_run: 45868844059
+            historical_artifact: e1-v51-bcc-historical-noleap-training-cohort
+            history_dir: data/processed
+            historical_file: data/processed/e1_cmip6_v51_bcc_historical.npz
+            checkpoint_run: 45870654954
+            checkpoint_prefix: e1-v53-bcc-frozen-historical-weight-
+          - gcm: CAMS
+            source_run: 46744129159
+            source_artifact: e1-v568-CAMS-native-daily-original-frozen-replay
+            historical_run: 45900398047
+            historical_artifact: e1-v516-cams-native-historical-only-training-data
+            history_dir: data/cams
+            historical_file: data/cams/e1_cmip6_v516_cams_historical.npz
+            checkpoint_run: 45902275281
+            checkpoint_prefix: e1-v517-cams-historical-frozen-weight-
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the frozen FNO inference dependencies
+        run: python -m pip install -e '.[test,torch,era5]' cftime
+      - name: Restore original Historical-only training source
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.historical_artifact }}
+          run-id: ${{ matrix.historical_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ matrix.history_dir }}
+      - name: Restore original frozen weight 0 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ format('{0}0', matrix.checkpoint_prefix) }}
+          run-id: ${{ matrix.checkpoint_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original frozen weight 1 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ format('{0}1', matrix.checkpoint_prefix) }}
+          run-id: ${{ matrix.checkpoint_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original frozen weight 3 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ format('{0}3', matrix.checkpoint_prefix) }}
+          run-id: ${{ matrix.checkpoint_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore four pinned original native source windows
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.source_artifact }}
+          run-id: ${{ matrix.source_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: sources/native
+      - name: Frozen original FNO recursive 1 3 5-day four-case experiment
+        env:
+          GCM: ${{ matrix.gcm }}
+          HIST: ${{ matrix.historical_file }}
+        run: |
+          args=()
+          if [ "$GCM" = "CAMS" ]; then
+            args+=(--metadata data/cams/e1_cmip6_v516_cams_historical.json)
+          fi
+          python -m scripts.run_cmip6_v571_bcc_cams_four_case_recursive_fno \
+            --gcm "$GCM" \
+            --historical "$HIST" \
+            --arm-dir frozen \
+            --source-dir sources/native \
+            --output-dir results/four_case \
+            "${args[@]}"
+      - name: Require source evidence and explicitly limited independent GCM interpretation
+        env:
+          GCM: ${{ matrix.gcm }}
+        run: |
+          python - <<'PY'
+          import csv,json,os
+          from pathlib import Path
+          root=Path("results/four_case")
+          d=json.loads((root/"source_locked_recursive_fno_manifest.json").read_text())
+          assert d["gcm"]==os.environ["GCM"]
+          assert d["full_four_cases"] and d["total_rows"]==84
+          assert d["FNO_rows"]==72 and d["Persistence_rows"]==12
+          assert d["one_step_replay_checks"]==24
+          assert d["teacher_forcing_after_origin"] is False
+          assert d["three_GCM_multilead_FNO_joint_audit_completed"] is False
+          assert d["original_84row_exact_source_equivalence"] is False
+          with (root/"four_case_87day_autoregressive_fno_and_persistence_84rows.csv").open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==84
+          assert set(int(z["lead_days"]) for z in rows)=={1,3,5}
+          assert len({(z["year"],z["scenario"]) for z in rows})==4
+          assert all(z["teacher_forcing_after_origin"]=="False" for z in rows)
+          print("PASS GCM individual frozen FNO 4 conditions; 3-GCM synthesis pending")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v571-${{ matrix.gcm }}-four-case-recursive-FNO-Persistence-1-3-5-NOT-JOINT-3GCM
+          path: results/four_case/
+          retention-days: 60
+          if-no-files-found: error

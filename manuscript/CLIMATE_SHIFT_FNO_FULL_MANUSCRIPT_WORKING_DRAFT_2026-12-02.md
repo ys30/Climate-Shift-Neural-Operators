@@ -246,6 +246,32 @@ The FNO 4× minus Persistence Recall contrast moved from −6.644 percentage poi
 
 **Scope limit:** These four year–scenario conditions remain correlated within **one** independent GCM. BCC and CAMS **recursive FNO** results have not yet been evaluated under this horizon-specific design. The three-GCM Persistence-only result in Table 3 cannot be substituted for a three-GCM FNO experiment. No multi-GCM generalization, confidence intervals or journal publication claim follows from the present AWI expansion.
 
+## v5.72 additional analysis: independent GCM heterogeneity in true 1-, 3-, and 5-day FNO rollout
+
+The originally frozen autoregressive FNO experiment has now been completed in **three independent CMIP6 source members**: AWI, BCC and CAMS. The individual source-backed jobs passed ([AWI #47169702386](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47169702386); [BCC and CAMS #47179835521](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47179835521)), each with four correlated year–SSP conditions, three seeds each per FNO weight, three genuine prediction horizons, 87 shared evaluation target days and no teacher forcing. An additional [independent three-source synthesis CI](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47222570086) has been submitted and must pass before its *joint artifact* can be treated as independently reproduced. The numerical results below derive from the individually successful original GCM source artifacts, which have been independently inspected; the [detailed cross-GCM source note](../docs/E1_V572_THREE_GCM_TRUE_MULTILEAD_FNO_HETEROGENEITY_2026-12-03.md) contains per-condition differences and source identifiers.
+
+**Table 6.** Original-frozen FNO 4× versus matched Persistence, same-source and same-87-target-day verification. Each displayed GCM mean first averages three FNO seeds within each of four correlated future conditions. Event-day Recall and FPR in percent, RMSE in K.
+
+| Source | True lead (days) | Persistence Recall | FNO 4× Recall | Difference (pp) | Persistence FPR | FNO 4× FPR | Difference (pp) | Persistence RMSE | FNO 4× RMSE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AWI | 1 | 83.070 | 76.426 | −6.644 | 4.288 | 5.812 | +1.523 | 1.720 | 1.578 |
+| AWI | 3 | 54.704 | 52.441 | −2.264 | 11.375 | 14.569 | +3.194 | 3.040 | 2.908 |
+| AWI | 5 | 42.017 | 44.519 | **+2.502** | 14.075 | 20.602 | **+6.526** | 3.245 | 3.310 |
+| BCC | 1 | 85.827 | 69.836 | −15.991 | 3.388 | 4.632 | +1.244 | 2.242 | 2.012 |
+| BCC | 3 | 61.826 | 44.862 | −16.964 | 8.819 | 9.073 | +0.254 | 3.836 | 3.470 |
+| BCC | 5 | 51.909 | 37.053 | **−14.856** | 10.615 | 10.870 | +0.255 | 4.217 | 3.956 |
+| CAMS | 1 | 79.093 | 60.235 | −18.858 | 2.463 | 2.874 | +0.411 | 1.984 | 1.770 |
+| CAMS | 3 | 44.373 | 32.072 | −12.300 | 6.627 | 6.147 | −0.480 | 3.107 | 2.855 |
+| CAMS | 5 | 30.677 | 23.700 | **−6.976** | 8.042 | 8.328 | +0.286 | 3.439 | 3.214 |
+
+### Interpretation: an AWI-specific crossover, not a cross-GCM FNO victory
+
+The FNO 4× Recall–lead relationship differs among source climate models. In AWI, FNO 4× overtook Persistence in Recall at a five-day lead (+2.50 percentage points), but at a materially higher FPR (+6.53 pp) and slightly worse RMSE (+0.065 K). In BCC and CAMS, five-day FNO 4× Recall remained **lower than Persistence by 14.86 and 6.98 pp**, respectively. These different directions were also present across each source's four year×SSP cases: positive differences in **all four AWI** cases, negative differences in **all four BCC** and **all four CAMS** cases, noting within-source case dependence. Thus, an individual GCM crossover cannot be generalized to others.
+
+Notably, at a five-day lead in **both BCC and CAMS**, FNO 4× had **lower temperature RMSE** than Persistence (by 0.262 K and 0.225 K) but **lower persistent event-day Recall**. This illustrates that even improving aggregate temperature error need not improve downstream multi-day extreme-event detection. Across the three GCMs, reported FPR differences were heterogeneous as well; CAMS FNO 4× even had lower FPR at a three-day lead (−0.480 pp) alongside lower Recall (−12.30 pp). These observations provide a more defensible research contribution than simply asserting model-superiority at a fixed horizon.
+
+This source-model heterogeneity is **descriptive**, based on only **three independent GCMs** and four *correlated* future conditions each, not a significance-tested population effect. It is not observational validation or evidence of three-day-ahead warning decisions. The strict historical v5.65↔v5.68 84-row source-equivalence check **remains failed (81/84)** independently of these source-verified v5.70/v5.71 recursive experiments.
+
 ## Data and code availability
 
 The matched [Persistence-versus-FNO original-condition baseline audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47036284405) provides 36 group means and 24 matched contrasts, with source artifact #15684699105. The source code and experiment audit are maintained in the [Climate-Shift-Neural-Operators repository](https://github.com/ys30/Climate-Shift-Neural-Operators). The immutable GitHub Actions [372-row source-native exploration](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850) and [CSV/manifest artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850/artifacts/15555207262) document fixed input run IDs, source SHA hashes, original zero-offset mismatch diagnostics and complete CSV results. The [two-figure CI job](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46980345130) regenerates PNG and SVG versions from the archived original results. No original raw CMIP6 fields or all model checkpoints are claimed to be bundled in the small manuscript file. Prior to submission, ensure dataset access conditions and stable public archival identifiers are documented; GitHub Actions artifact retention is not permanent research-data archiving.

@@ -23,6 +23,12 @@ This repository provides a reproducible investigation of **Fourier Neural Operat
 
 **Stack:** Python, PyTorch, NumPy, SciPy, xarray / Zarr, CMIP6 model outputs, Matplotlib, pytest, GitHub Actions. The scientific work includes model evaluation and source-frozen inference; it should not be described as a deployed production ML platform.
 
+## Important negative baseline result — CI verified
+
+The [same-condition Persistence comparison #47036284405](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47036284405) is **successful** (original CSV [artifact #15684699105](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47036284405/artifacts/15684699105)). At the original **0 K** operating point, Persistence has **higher three-day heat-event Recall than FNO 1× and FNO 4× in all three source GCMs**. Mean event-day Recall is **83.01% vs 76.30%** (Persistence vs FNO4×, AWI), **85.77% vs 69.80%** (BCC), and **79.11% vs 60.24%** (CAMS). Mean FPR for FNO4× also exceeds Persistence by **+1.45, +1.23, +0.39 pp**. All 12 correlated year–SSP conditions show an FNO4× Recall deficit; these are **not 12 independent GCMs**.
+
+This changes the interpretation: **4× extreme-tail weighting improves FNO relative to 1×, but does not establish superiority to a simple original forecast baseline**. [Detailed source-matched Results, source pipeline and limitations](docs/E1_V568_CI_VERIFIED_PERSISTENCE_FNO_BASELINE_2026-12-02.md). The v5.65↔v5.68 source-equivalence status remains **FAILED (81/84)**. The baseline's forecast construction and lead-time comparability still require independent review before causal interpretation.
+
 ## Selected findings
 
 At the **unshifted forecast threshold** (0 K), raising the FNO training extreme-tail weight from 1× to 4× improved event-day Recall but increased the false-positive rate across all three simulated GCM members.

@@ -1,0 +1,93 @@
+name: E1 v5.69 AWI original frozen recursive FNO 1 3 5 day pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v569_awi_recursive_fno_pilot.py'
+      - '.github/workflows/e1-cmip6-v569-awi-recursive-fno-pilot.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: e1-v569-AWI-original-frozen-autoregressive-pilot
+  cancel-in-progress: false
+jobs:
+  frozen-AWI-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original FNO and numerical dependencies
+        run: python -m pip install -e '.[test,torch,era5]'
+      - name: Restore AWI immutable Historical-only training normalization
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v45-awi-historical-only-training-data
+          run-id: 45857281051
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Restore original frozen AWI FNO 1x
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-0
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original frozen AWI 2x source inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-1
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original frozen AWI FNO 4x
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-3
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore original AWI native frozen daily source replay
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-AWI-native-daily-original-frozen-replay
+          run-id: 46744129282
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/AWI
+      - name: Produce AWI 2040 SSP245 true multistep FNO forecasts without teacher forcing
+        run: |
+          python -m scripts.run_cmip6_v569_awi_recursive_fno_pilot \
+            --historical data/processed/e1_cmip6_v45_awi_historical.npz \
+            --arm-dir frozen \
+            --source-npz source/AWI/AWI_2040_ssp245_original_native_daily_TAS.npz \
+            --output-dir results/awi_recursive_pilot
+      - name: Strict science claim gate
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          root=Path('results/awi_recursive_pilot')
+          m=json.loads((root/'awi_recursive_fno_pilot_provenance.json').read_text())
+          assert m['independent_GCM_count']==1
+          assert m['one_day_source_replay_checks']==6
+          assert m['source_rows']==18
+          assert m['autoregressive_no_teacher_forcing'] is True
+          assert m['three_GCM_multilead_FNO_completed'] is False
+          assert m['original_84row_exact_source_replay_pass'] is False
+          with (root/'awi_2040_ssp245_recursive_fno_1_3_5_leads.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==18 and {int(x['lead_days']) for x in rows}=={1,3,5}
+          assert all(x['common_target_days']=='87' for x in rows)
+          assert all(x['teacher_forcing_after_origin']=='False' for x in rows)
+          print('PASS ORIGINAL FNO AWI 1/3/5 RECURSIVE PILOT ONLY; THREE GCM RESULTS NOT CLAIMED')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v569-AWI-only-original-frozen-FNO-recursive-1-3-5-pilot-NOT-3GCM
+          path: results/awi_recursive_pilot/
+          retention-days: 60
+          if-no-files-found: error

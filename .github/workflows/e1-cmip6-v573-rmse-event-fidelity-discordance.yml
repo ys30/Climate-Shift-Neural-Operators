@@ -1,0 +1,76 @@
+name: E1 v5.73 three-GCM RMSE vs extreme-event fidelity diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v573_rmse_event_fidelity_discordance.py'
+      - '.github/workflows/e1-cmip6-v573-rmse-event-fidelity-discordance.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  discordance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimal numerical dependency
+        run: python -m pip install 'numpy>=1.24,<3'
+      - name: Restore source-verified AWI 4case FNO
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v570-AWI-4conditions-FNO-Persistence-1-3-5-NOT-3GCM
+          run-id: 47169702386
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/AWI
+      - name: Restore source-verified BCC 4case FNO
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v571-BCC-four-case-recursive-FNO-Persistence-1-3-5-NOT-JOINT-3GCM
+          run-id: 47179835521
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/BCC
+      - name: Restore source-verified CAMS 4case FNO
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v571-CAMS-four-case-recursive-FNO-Persistence-1-3-5-NOT-JOINT-3GCM
+          run-id: 47179835521
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/CAMS
+      - name: Calculate matched event-area and RMSE/Recall discordance
+        run: |
+          python -m scripts.analyze_cmip6_v573_rmse_event_fidelity_discordance \
+            --awi-dir source/AWI \
+            --bcc-dir source/BCC \
+            --cams-dir source/CAMS \
+            --output-dir output/v573
+      - name: Enforce causal and sample-size claim limits
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          root=Path('output/v573')
+          data=json.loads((root/'v573_discordance_source_provenance.json').read_text())
+          with (root/'v573_36_case_discordance_and_event_area_diagnostics.csv').open() as f:
+              cases=list(csv.DictReader(f))
+          with (root/'v573_9_gcm_lead_event_fidelity_summary.csv').open() as f:
+              summary=list(csv.DictReader(f))
+          assert len(cases)==36 and len(summary)==9
+          assert data['independent_GCM_count']==3
+          assert data['discordant_lower_RMSE_lower_Recall_contrasts']==32
+          assert data['causal_attribution_claimed'] is False
+          assert data['full_native_daily_error_decomposition_performed'] is False
+          assert data['original_source_84row_equivalence_pass'] is False
+          assert sum(c['discordant_better_RMSE_worse_Recall']=='True' for c in cases)==32
+          print('PASS: 32/36 descriptive RMSE-Recall discordance across only 3 GCM members; no causal claim')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v573-3GCM-RMSE-Recall-discordance-36case-source-locked-NOT-causal
+          path: output/v573/
+          retention-days: 60
+          if-no-files-found: error

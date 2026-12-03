@@ -1,0 +1,74 @@
+name: E1 v5.68 one-day Persistence FNO input parity source audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v568_one_day_information_parity.py'
+      - '.github/workflows/e1-cmip6-v568-one-day-information-parity.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimal numerical dependency
+        run: python -m pip install 'numpy>=1.24,<3'
+      - name: Restore archived AWI native source forecasts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-AWI-native-daily-original-frozen-replay
+          run-id: 46744129282
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/AWI
+      - name: Restore archived BCC native source forecasts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed
+          run-id: 46737630758
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/BCC
+      - name: Restore archived CAMS native source forecasts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-CAMS-native-daily-original-frozen-replay
+          run-id: 46744129159
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/CAMS
+      - name: Validate original source one-day lag and FNO target geometry
+        run: |
+          python -m scripts.audit_cmip6_v568_one_day_information_parity \
+            --awi-dir source/AWI \
+            --bcc-dir source/BCC \
+            --cams-dir source/CAMS \
+            --output-dir outputs/lag_parity
+      - name: Fail closed unless precisely 12 native source conditions pass
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          root=Path('outputs/lag_parity')
+          m=json.loads((root/'native_one_day_information_parity_manifest.json').read_text())
+          with (root/'native_one_day_information_parity_12_conditions.csv').open() as f:
+              records=list(csv.DictReader(f))
+          assert len(records)==12 and m['source_conditions']==12
+          assert m['all_internal_source_array_lags_exact'] is True
+          assert m['three_day_event_warning_lead_time_established'] is False
+          assert m['original_84row_source_equivalence_pass'] is False
+          assert m['matched_original_84row_records']==81
+          assert all(x['persistence_t_matches_previous_reference_t_exactly']=='True' for x in records)
+          print('PASS source input parity: one-day-ahead forecasts only, NOT 3-day warning lead.')
+          PY
+      - name: Archive source-anchored parity report
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v568-exact-one-day-Persistence-FNO-information-parity-NOT-84row-equivalent
+          path: outputs/lag_parity/
+          retention-days: 60
+          if-no-files-found: error

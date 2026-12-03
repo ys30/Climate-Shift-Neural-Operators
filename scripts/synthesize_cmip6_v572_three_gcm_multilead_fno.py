@@ -119,7 +119,7 @@ def assemble(dirs,outdir):
     out.mkdir(parents=True)
     def write(file,data):
         with (out/file).open("w",newline="") as f:
-            w=csv.DictWriter(f,fieldnames=list(data[0]))
+            w=csv.DictWriter(f,fieldnames=list(dict.fromkeys(k for row in data for k in row)))
             w.writeheader();w.writerows(data)
     write("three_GCM_252_original_frozen_prediction_records.csv",rows)
     write("three_GCM_27_model_lead_descriptive_means.csv",means)

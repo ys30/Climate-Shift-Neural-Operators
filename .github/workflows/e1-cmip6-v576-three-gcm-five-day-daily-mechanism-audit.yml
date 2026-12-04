@@ -1,0 +1,78 @@
+name: E1 v5.76 three-GCM original-native lead5 daily error audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/synthesize_cmip6_v576_three_gcm_daily_error_diagnostics.py'
+      - '.github/workflows/e1-cmip6-v576-three-gcm-five-day-daily-mechanism-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  three-source-native-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimal original source diagnostics dependencies
+        run: python -m pip install 'numpy>=1.24,<3'
+      - name: Restore successful original AWI lead5 daily diagnostic
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v574-AWI-lead5-original-frozen-native-daily-error-mechanism-NOT-CAUSAL
+          run-id: 47435134365
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/AWI
+      - name: Restore successful original BCC lead5 daily diagnostic
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v575-BCC-lead5-native-daily-FNO-error-diagnostics-NOT-causal
+          run-id: 47435332210
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/BCC
+      - name: Restore successful original CAMS lead5 daily diagnostic
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v575-CAMS-lead5-native-daily-FNO-error-diagnostics-NOT-causal
+          run-id: 47435332210
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/CAMS
+      - name: Verify original 84-row independent GCM daily error provenance
+        run: |
+          python -m scripts.synthesize_cmip6_v576_three_gcm_daily_error_diagnostics \
+            --awi-dir source/AWI \
+            --bcc-dir source/BCC \
+            --cams-dir source/CAMS \
+            --output-dir outputs/v576
+      - name: Audit scientific claim and sample-size boundaries
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          root=Path("outputs/v576")
+          m=json.loads((root/"v576_joint_native_daily_diagnostic_manifest.json").read_text())
+          assert m["independent_GCM_count"]==3
+          assert m["original_native_daily_records"]==84
+          assert m["correlated_case_model_means"]==36
+          assert m["GCM_model_means"]==9
+          assert m["per_GCM_one_step_replay_checks"]==24
+          assert m["lead_days"]==5 and m["native_common_target_days"]==87
+          assert m["causal_mechanism_established"] is False
+          assert m["strict_old_original_84row_source_equivalence_pass"] is False
+          with (root/"v576_9_GCM_model_means.csv").open() as f:
+              means=list(csv.DictReader(f))
+          assert len(means)==9
+          assert {z["gcm"] for z in means}=={"AWI","BCC","CAMS"}
+          print("PASS three original GCM lead5 daily error metrics; NO causal mechanism asserted")
+          PY
+      - name: Archive fully traceable three-GCM descriptive daily diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v576-three-GCM-84-source-native-lead5-P95-bias-variance-diagnostics-NOT-causal
+          path: outputs/v576/
+          retention-days: 60
+          if-no-files-found: error

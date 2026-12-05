@@ -341,6 +341,34 @@ In BCC and CAMS, the increased FNO4× hot-day omission is evident **even when re
 
 Only **three independent GCM members** are included: the four future conditions and frozen seeds within each are correlated. No inferential GCM-population confidence interval, episode-level hypothesis test, causal effect, observational validation or strict original cross-version source equivalence is claimed. The older strict 84-row cross-version matching remains **81/84 FAILED**.
 
+## v5.79 additional analysis: non-fitted fixed perturbation sensitivity of five-day frozen FNO
+
+The original AWI, BCC and CAMS five-day frozen FNO4× source experiments independently **passed CI** ([AWI #47489761647](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47489761647); [BCC/CAMS #47489776217](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47489776217)). The downloaded source artifacts preserve four correlated year–SSP evaluation cases per GCM, three original frozen FNO4× seeds per case, the same 87 target days and true five-day autoregressive lead, with no teacher forcing or future outcome-based model training or calibration. We separately applied three **predeclared fixed postprocess perturbations** only *after* completing the original recursive rollout: an additive +0.5 K shift; a 1.1× amplification of the original forecast's anomaly relative to the **original Historical-only training mean**; and both together. The original untouched FNO4× is retained as an explicit control. These values were not fitted to future SSP target outcomes and do not represent optimized corrections.
+
+**Table 11.** Descriptive GCM means of originally frozen five-day FNO4× and postprocessed variants, compared with same-source unadjusted Persistence. Event Recall and FPR in %, RMSE in K.
+
+| GCM | Arm | Event Recall | FPR | RMSE |
+|---|---|---:|---:|---:|
+| AWI | Persistence | 42.02 | 14.08 | 3.245 |
+| AWI | Original FNO4× | 44.52 | 20.60 | 3.310 |
+| AWI | FNO4× +0.5 K | 53.42 | 26.94 | 3.407 |
+| AWI | FNO4× 1.1× Historical anomaly | 70.27 | 39.26 | 3.833 |
+| AWI | FNO4× both fixed changes | 76.94 | 46.18 | 4.079 |
+| BCC | Persistence | 51.91 | 10.61 | 4.217 |
+| BCC | Original FNO4× | 37.05 | 10.87 | 3.956 |
+| BCC | FNO4× +0.5 K | 45.73 | 15.43 | 3.938 |
+| BCC | FNO4× 1.1× Historical anomaly | 58.91 | 25.20 | 4.186 |
+| BCC | FNO4× both fixed changes | 65.93 | 31.31 | 4.304 |
+| CAMS | Persistence | 30.68 | 8.04 | 3.439 |
+| CAMS | Original FNO4× | 23.70 | 8.33 | 3.214 |
+| CAMS | FNO4× +0.5 K | 32.30 | 12.53 | 3.275 |
+| CAMS | FNO4× 1.1× Historical anomaly | 47.09 | 21.33 | 3.505 |
+| CAMS | FNO4× both fixed changes | 56.83 | 28.71 | 3.709 |
+
+The fixed +0.5 K shift increased FNO4× Recall by **8.90, 8.68 and 8.60 percentage points** (AWI/BCC/CAMS), but also increased FPR by **6.34, 4.56 and 4.20 points**. The historical-mean-centered amplitude adjustment produced larger changes in Recall and FPR together, often worsening RMSE. Only BCC's +0.5 K perturbation slightly improved RMSE (3.956 to 3.938 K) relative to its original FNO4×. Neither increased Recall nor this one small RMSE change constitutes evidence of overall superiority: an operational false-alarm cost or predeclared joint decision rule has not been evaluated.
+
+The amplitude intervention is **not a variance-only counterfactual**. Because it is centered at the original Historical mean, it also moves the forecast mean whenever that mean differs from Historical; bias and amplitude cannot be disentangled by this experiment. Furthermore, these fixed transformations were explored in already evaluated future conditions, not independently fitted on Historical validation data and tested on a separate untouched GCM/year. We therefore treat them as **outcome-unfitted sensitivity checks**, not causal evidence, calibrated skill improvement, or a selected new operational forecasting policy. Source-specific results, original artifact identifiers and the additional [independent three-GCM joint validation workflow](../.github/workflows/e1-cmip6-v580-three-gcm-fixed-intervention-joint-audit.yml) are documented in [v5.79/v5.80 supplementary results](../docs/E1_V580_CI_VERIFIED_SOURCE_V579_FIXED_PERTURBATION_RESULTS_2026-12-05.md). As before, strict historical cross-version source equivalence remains **81/84 FAILED**.
+
 ## Data and code availability
 
 The matched [Persistence-versus-FNO original-condition baseline audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47036284405) provides 36 group means and 24 matched contrasts, with source artifact #15684699105. The source code and experiment audit are maintained in the [Climate-Shift-Neural-Operators repository](https://github.com/ys30/Climate-Shift-Neural-Operators). The immutable GitHub Actions [372-row source-native exploration](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850) and [CSV/manifest artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850/artifacts/15555207262) document fixed input run IDs, source SHA hashes, original zero-offset mismatch diagnostics and complete CSV results. The [two-figure CI job](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46980345130) regenerates PNG and SVG versions from the archived original results. No original raw CMIP6 fields or all model checkpoints are claimed to be bundled in the small manuscript file. Prior to submission, ensure dataset access conditions and stable public archival identifiers are documented; GitHub Actions artifact retention is not permanent research-data archiving.

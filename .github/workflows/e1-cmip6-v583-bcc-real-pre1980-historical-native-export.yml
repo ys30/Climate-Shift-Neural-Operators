@@ -1,0 +1,68 @@
+name: E1 v5.83 real BCC pre-1980 native Historical contiguous source export
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/export_cmip6_v583_bcc_pre1980_contiguous_historical.py'
+      - '.github/workflows/e1-cmip6-v583-bcc-real-pre1980-historical-native-export.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-bcc-native-historical-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install source-native calendar and GCS access packages
+        run: python -m pip install 'numpy>=1.24,<3' 'xarray' 'zarr<4' 'gcsfs' 'fsspec' 'cftime' 'pytest'
+      - name: Confirm source-integrity synthetic test contract
+        run: python -m pytest -q tests/test_cmip6_v582_independent_historical_daily_windows.py
+      - name: Restore original audited BCC v5.1 Historical source identity
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v51-bcc-historical-noleap-training-cohort
+          run-id: 45868844059
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Export actual native 1960–79 Historical TAS in two disjoint periods
+        run: |
+          python -m scripts.export_cmip6_v583_bcc_pre1980_contiguous_historical \
+            --manifest experiments/cmip6_v49_bcc_candidate_catalog.json \
+            --previous-historical-json data/processed/e1_cmip6_v51_bcc_historical.json \
+            --output-dir output/v583_bcc_real_historical
+      - name: Require genuine daily Historical coverage and negative future-training claims
+        run: |
+          python - <<'PY'
+          import json,hashlib,numpy as np
+          from pathlib import Path
+          base=Path('output/v583_bcc_real_historical')
+          manifest=json.loads((base/'BCC_v583_actual_historical_source_manifest.json').read_text())
+          assert manifest['status'].startswith('v583_BCC_ACTUAL_')
+          assert manifest['future_SSP_data_read'] is False
+          assert manifest['model_predictions_or_corrections_performed'] is False
+          assert manifest['historical_backwards_time_transfer_not_prospective'] is True
+          assert [x['days'] for x in manifest['historical_windows']]==[3650,3650]
+          for window in manifest['historical_windows']:
+              f=base/window['file']
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==window['sha256']
+              with np.load(f,allow_pickle=False) as z:
+                  assert z['daily_TAS_K'].shape==(3650,23,23)
+                  assert len(set(z['native_dates'].tolist()))==3650
+          source=json.loads((base/'BCC_v583_contiguous_Historical_preflight.json').read_text())
+          assert source['neither_block_used_in_original_training_or_checkpoint_selection'] is True
+          assert source['chronological_forward_transfer_claimed'] is False
+          assert source['forecast_model_evaluated'] is False
+          print('PASS actual original BCC full 1960–79 native Historical source; no forecast correction yet')
+          PY
+      - name: Upload traceable original-source BCC Historical full-daily data
+        uses: actions/upload-artifact@v4
+        with:
+          name: e1-v583-BCC-1960-79-real-Historical-native-7300days-NOT-calibrated
+          path: output/v583_bcc_real_historical/
+          retention-days: 60
+          if-no-files-found: error

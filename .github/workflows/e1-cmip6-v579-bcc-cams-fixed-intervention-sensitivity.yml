@@ -1,0 +1,128 @@
+name: E1 v5.79 BCC CAMS original frozen fixed shift amplitude sensitivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v579_fixed_postprocess_sensitivity.py'
+      - 'scripts/analyze_cmip6_v574_awi_daily_error_mechanisms.py'
+      - 'tests/test_cmip6_v579_fixed_postprocess_sensitivity.py'
+      - '.github/workflows/e1-cmip6-v579-bcc-cams-fixed-intervention-sensitivity.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-frozen-four-case:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - gcm: BCC
+            source_run: 46737630758
+            source_artifact: e1-v568-BCC-original-frozen-native-continuous-TAS-source-replayed
+            historical_run: 45868844059
+            historical_artifact: e1-v51-bcc-historical-noleap-training-cohort
+            history_dir: data/processed
+            historical_file: data/processed/e1_cmip6_v51_bcc_historical.npz
+            checkpoint_run: 45870654954
+            checkpoint_prefix: e1-v53-bcc-frozen-historical-weight-
+          - gcm: CAMS
+            source_run: 46744129159
+            source_artifact: e1-v568-CAMS-native-daily-original-frozen-replay
+            historical_run: 45900398047
+            historical_artifact: e1-v516-cams-native-historical-only-training-data
+            history_dir: data/cams
+            historical_file: data/cams/e1_cmip6_v516_cams_historical.npz
+            checkpoint_run: 45902275281
+            checkpoint_prefix: e1-v517-cams-historical-frozen-weight-
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the frozen FNO inference dependencies
+        run: python -m pip install -e '.[test,torch,era5]' cftime
+      - name: Restore original Historical-only training source
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.historical_artifact }}
+          run-id: ${{ matrix.historical_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ matrix.history_dir }}
+      - name: Restore original frozen weight 0 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ format('{0}0', matrix.checkpoint_prefix) }}
+          run-id: ${{ matrix.checkpoint_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original frozen weight 1 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ format('{0}1', matrix.checkpoint_prefix) }}
+          run-id: ${{ matrix.checkpoint_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original frozen weight 3 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ format('{0}3', matrix.checkpoint_prefix) }}
+          run-id: ${{ matrix.checkpoint_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore four pinned original native source windows
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.source_artifact }}
+          run-id: ${{ matrix.source_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: sources/native
+      - name: Verify original untouched output and fixed intervention configurations
+        run: python -m pytest -q tests/test_cmip6_v579_fixed_postprocess_sensitivity.py
+      - name: Run BCC or CAMS frozen FNO4x true lead5 fixed-sensitivity tests
+        env:
+          GCM: ${{ matrix.gcm }}
+          HIST: ${{ matrix.historical_file }}
+        run: |
+          args=()
+          if [ "$GCM" = "CAMS" ]; then
+            args+=(--metadata data/cams/e1_cmip6_v516_cams_historical.json)
+          fi
+          python -m scripts.run_cmip6_v579_fixed_postprocess_sensitivity \
+            --gcm "$GCM" \
+            --historical "$HIST" \
+            --arm-dir frozen \
+            --source-dir sources/native \
+            --output-dir results/v579_fixed \
+            "${args[@]}"
+      - name: Gate original checkpoint parity and no future-fitting/casual-claim leakage
+        env:
+          GCM: ${{ matrix.gcm }}
+        run: |
+          python - <<'PY'
+          import os,json,csv
+          from pathlib import Path
+          p=Path("results/v579_fixed")
+          d=json.loads((p/"GCM_lead5_fixed_intervention_manifest.json").read_text())
+          assert d["gcm"]==os.environ["GCM"]
+          assert d["independent_GCM_count"]==1 and d["record_count"]==52
+          assert d["original_one_day_replay_checks"]==12
+          assert d["future_truth_used_for_calibration"] is False
+          assert d["future_predictions_used_to_fit_adjustment"] is False
+          assert d["future_truth_used_for_postprocess_selection"] is False
+          assert d["teacher_forcing"] is False and d["causal_mediation_proven"] is False
+          assert d["old_original_strict_84row_source_equivalence_pass"] is False
+          with (p/"GCM_lead5_FNO4x_original_fixed_postprocess_52rows.csv").open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==52
+          assert {v["model"] for v in rows}=={"Persistence","FNO 4x"}
+          print("PASS original FNO frozen fixed-perturbation sensitivity, NOT a calibrated causal result")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v579-${{ matrix.gcm }}-original-frozen-fixed-lead5-sensitivity-NOT-calibrated
+          path: results/v579_fixed/
+          retention-days: 60
+          if-no-files-found: error

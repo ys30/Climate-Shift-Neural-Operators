@@ -1,0 +1,81 @@
+name: E1 v5.81 leave-one-GCM-out frozen fixed intervention policy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v581_leave_one_gcm_out_fixed_policy.py'
+      - 'tests/test_cmip6_v581_leave_one_gcm_out_fixed_policy.py'
+      - '.github/workflows/e1-cmip6-v581-leave-one-gcm-out-fixed-policy.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fixed-cross-GCM-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Minimal original source validation dependency
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Regression tests for two-only GCM policy selection
+        run: python -m pytest -q tests/test_cmip6_v581_leave_one_gcm_out_fixed_policy.py
+      - name: Restore original frozen AWI fixed sensitivity records
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v579-AWI-original-frozen-fixed-lead5-postprocess-sensitivity-NOT-calibrated
+          run-id: 47489761647
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/AWI
+      - name: Restore original frozen BCC fixed sensitivity records
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v579-BCC-original-frozen-fixed-lead5-sensitivity-NOT-calibrated
+          run-id: 47489776217
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/BCC
+      - name: Restore original frozen CAMS fixed sensitivity records
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v579-CAMS-original-frozen-fixed-lead5-sensitivity-NOT-calibrated
+          run-id: 47489776217
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/CAMS
+      - name: Evaluate exact leave-one-GCM-out candidate transfer
+        run: |
+          python -m scripts.evaluate_cmip6_v581_leave_one_gcm_out_fixed_policy \
+            --awi-dir original/AWI \
+            --bcc-dir original/BCC \
+            --cams-dir original/CAMS \
+            --output-dir results/v581
+      - name: Gate future SSP source separation and exactly three heldout tests
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          p=Path('results/v581')
+          m=json.loads((p/'v581_original_source_leave_one_GCM_out_policy_manifest.json').read_text())
+          assert m['independent_GCM_count']==3
+          assert m['total_heldout_folds']==3
+          assert m['selection_sources_per_fold']==2
+          assert m['predeclared_training_only_max_mean_RMSE_increase_K']==0.10
+          assert m['training_future_GCM_SSP_outcomes_used_for_selection'] is True
+          assert m['heldout_GCM_SSP_outcomes_used_for_selection'] is False
+          assert m['historical_only_calibration'] is False
+          assert m['operational_improvement_established'] is False
+          assert m['old_84row_strict_original_cross_version_source_equivalence_pass'] is False
+          with (p/'v581_three_heldout_GCM_global_policy_results.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==3 and {r['heldout_GCM'] for r in rows}=={'AWI','BCC','CAMS'}
+          assert all(r['heldout_GCM'] not in r['training_GCMs'].split(',') for r in rows)
+          print('PASS 3 heldout GCM transfer folds; not Historical-only/causal calibration')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v581-three-source-LO-GCM-O-fixed-policy-transfer-NOT-Historical-only
+          path: results/v581/
+          retention-days: 60
+          if-no-files-found: error

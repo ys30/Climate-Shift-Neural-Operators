@@ -1,0 +1,31 @@
+name: E1 v5.85 BCC fit-only scalar-bias 1970s holdout unit tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v585_bcc_holdout_bias_correction.py'
+      - 'tests/test_cmip6_v585_bcc_holdout_bias_correction.py'
+      - '.github/workflows/e1-cmip6-v585-bcc-independent-historical-bias-tests.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-only-predeclared-correction-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimum original native diagnostics test libraries
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Verify scalar bias mathematics and independent per-year event metrics
+        run: python -m pytest -q tests/test_cmip6_v585_bcc_holdout_bias_correction.py
+      - name: No real BCC source calibration was performed by this test
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          assert not Path('results/v585_actual_BCC').exists()
+          print('PASS 1960s/1970s source-scope synthetic tests only — no real correction fit or reported skill')
+          PY

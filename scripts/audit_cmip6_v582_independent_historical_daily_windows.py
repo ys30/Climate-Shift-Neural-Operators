@@ -20,7 +20,7 @@ STATUS="v582_INDEPENDENT_PRE1980_CONTIGUOUS_HISTORICAL_NATIVE_SOURCE_PREFLIGHT_O
 CALIBRATION=(1960,1969)
 HOLDOUT=(1970,1979)
 FORBIDDEN_YEARS=tuple(range(1980,2015))
-CALENDARS={"AWI":"proleptic_gregorian","BCC":"noleap","CAMS":"noleap"}
+CALENDARS={"AWI":"proleptic_gregorian","BCC":"noleap","CAMS":"gregorian"}
 
 def sha256(path):
     h=hashlib.sha256()
@@ -33,6 +33,8 @@ def native_days(start,end,calendar):
     import cftime
     if calendar=="proleptic_gregorian":
         cls=cftime.DatetimeProlepticGregorian
+    elif calendar in ("gregorian","standard"):
+        cls=cftime.DatetimeGregorian
     elif calendar in ("noleap","365_day"):
         cls=cftime.DatetimeNoLeap
     else:raise ValueError("Unknown native GCM calendar")

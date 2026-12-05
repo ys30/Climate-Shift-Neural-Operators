@@ -37,6 +37,8 @@ def test_event_fragmentation_and_threshold_distance():
     pred=truth.copy()
     pred[12]=300. # Split 5-day event into two shorter segments
     pred[32]=300. # Split 4-day event into fragments
+    # A false 3-day run elsewhere keeps forecast-event duration identifiable.
+    pred[70:73]=304.
     d=event_duration_diagnostics(pred,truth,q,lat)
     assert d["true_event_runs_with_any_forecast_gap_fraction"]==pytest.approx(1.)
     assert d["true_event_runs_with_at_least_three_consecutive_forecast_hot_days_fraction"]==pytest.approx(0.)

@@ -1,0 +1,101 @@
+name: E1 v5.84 BCC real Historical 1960-79 original frozen lead5 forecasts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v584_bcc_real_historical_frozen_fno_lead5.py'
+      - '.github/workflows/e1-cmip6-v584-bcc-real-historical-frozen-lead5-forecast.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-original-Historical-BCC:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original frozen FNO and native Historical preflight requirements
+        run: python -m pip install -e '.[test,torch,era5]' cftime
+      - name: Restore original BCC Historical training NPZ and fixed 1980-2004 P95
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v51-bcc-historical-noleap-training-cohort
+          run-id: 45868844059
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Restore original frozen historical arm weight 0
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-0
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original frozen historical arm weight 1
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-1
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original frozen historical arm weight 3
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v53-bcc-frozen-historical-weight-3
+          run-id: 45870654954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore actual verified 7300-days BCC Historical 1960-79 full daily source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v583-BCC-1960-79-real-Historical-native-7300days-NOT-calibrated
+          run-id: 47555089655
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/actual
+      - name: Verify original source native date coverage regression test
+        run: python -m pytest -q tests/test_cmip6_v582_independent_historical_daily_windows.py
+      - name: Generate source-backed original frozen BCC summer true 5-day predictions
+        run: |
+          python -m scripts.run_cmip6_v584_bcc_real_historical_frozen_fno_lead5 \
+            --historical data/processed/e1_cmip6_v51_bcc_historical.npz \
+            --checkpoint-dir frozen \
+            --source-dir source/actual \
+            --output-dir results/v584_bcc
+      - name: Strict separation of Historical fit and validation and no calibration claim
+        run: |
+          python - <<'PY'
+          import numpy as np,json,hashlib
+          from pathlib import Path
+          p=Path('results/v584_bcc')
+          d=json.loads((p/'v584_BCC_real_Historical_frozen_forecast_manifest.json').read_text())
+          assert d['GCM']=='BCC' and d['original_checkpoint_model_count']==18
+          assert d['native_verification_target_days_per_year']==87
+          assert d['original_true_forecast_lead_days']==5
+          assert d['historical_source_CI_run']==47555089655
+          assert d['SSP_test_targets_opened'] is False
+          assert d['correction_parameters_fitted'] is False
+          assert d['calibration_policy_selected'] is False
+          assert d['genuine_holdout_corrected_skill_claimed'] is False
+          assert d['strict_older_original_cross_version_84row_equivalence_pass'] is False
+          for role in ('correction_fit','untouched_validation'):
+              f=p/f'v584_BCC_{role}_original_frozen_lead5_daily_predictions.npz'
+              assert hashlib.sha256(f.read_bytes()).hexdigest()==d['prediction_archive_SHA256_by_role'][role]
+              with np.load(f,allow_pickle=False) as z:
+                  assert z['reference_TAS_K'].shape==(10,87,23,23)
+                  assert z['persistence_TAS_K'].shape==(10,87,23,23)
+                  assert z['target_month'].shape==(10,87)
+                  assert len(z['year_ids'])==10
+                  assert all(z[f'fno4_seed_{seed}_TAS_K'].shape==(10,87,23,23) for seed in (11,22,33))
+          print('PASS: real BCC 1960–79 original frozen source predictions, not fitted correction')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v584-BCC-real-Historical-20years-frozen-FNO4x-lead5-NOT-calibrated
+          path: |
+            results/v584_bcc/
+            results/v584_source_preflight_check.json
+          retention-days: 60
+          if-no-files-found: error

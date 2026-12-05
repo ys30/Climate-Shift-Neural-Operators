@@ -1,0 +1,75 @@
+name: E1 v5.78 three-GCM original-frozen lead5 event-run P95 joint audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/synthesize_cmip6_v578_three_gcm_event_runs.py'
+      - '.github/workflows/e1-cmip6-v578-three-gcm-event-run-joint-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-joint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install source audit numerical dependency
+        run: python -m pip install 'numpy>=1.24,<3'
+      - name: Restore original AWI successful event run output
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v577-AWI-original-frozen-lead5-event-run-P95-distance-NOT-causal
+          run-id: 47470467435
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/AWI
+      - name: Restore original BCC successful event run output
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v577-BCC-original-frozen-lead5-run-P95-distance-NOT-causal
+          run-id: 47470467451
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/BCC
+      - name: Restore original CAMS successful event run output
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v577-CAMS-original-frozen-lead5-run-P95-distance-NOT-causal
+          run-id: 47470467451
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/CAMS
+      - name: Verify all three source archives and re-derive condition matched event durations
+        run: |
+          python -m scripts.synthesize_cmip6_v578_three_gcm_event_runs \
+            --awi-dir source/AWI \
+            --bcc-dir source/BCC \
+            --cams-dir source/CAMS \
+            --output-dir output/v578
+      - name: Require 84 original records and strict noncausal evidence scope
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,csv
+          base=Path('output/v578')
+          d=json.loads((base/'v578_original_source_joint_manifest.json').read_text())
+          assert d['independent_GCM_count']==3 and d['original_source_records']==84
+          assert d['GCM_model_means']==9 and d['correlated_case_model_means']==36
+          assert d['original_one_day_replay_checks_per_GCM']==24
+          assert d['no_teacher_forcing'] is True
+          assert d['causal_attribution_claimed'] is False
+          assert d['old_original_strict_84row_equivalence_pass'] is False
+          with (base/'v578_9_GCM_model_event_run_means.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==9
+          assert {x['gcm'] for x in rows}=={'AWI','BCC','CAMS'}
+          print('PASS: original frozen 3-GCM lead5 event-run source validation (noncausal)')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v578-three-GCM-84-original-lead5-event-run-P95-distance-joint-NOT-causal
+          path: output/v578/
+          retention-days: 60
+          if-no-files-found: error

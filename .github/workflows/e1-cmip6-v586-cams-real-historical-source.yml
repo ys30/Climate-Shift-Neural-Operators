@@ -47,7 +47,7 @@ jobs:
           store=a['experiments']['historical']['store']
           assert old['source_store']==store
           assert old['catalog_sha256']==a['catalog_sha256']
-          assert old['native_calendar']=='noleap'
+          assert old['native_calendar']=='gregorian'
           assert old['train_pairs']==900 and old['validation_pairs']==240
           assert old['ssp_data_opened'] is False
           q=Path('data/processed/e1_cmip6_v516_cams_historical.npz')
@@ -74,21 +74,21 @@ jobs:
             --manifest data/processed/e1_cmip6_v586_cams_original_pinned_catalog.json \
             --previous-historical-json data/processed/e1_cmip6_v516_cams_historical.json \
             --output-dir output/v586_cams_real_historical
-      - name: Enforce real CAMS 365-day native calendar and disjoint 3650-day source cohorts
+      - name: Enforce real CAMS Gregorian native calendar and disjoint Historical decades
         run: |
           python - <<'PY'
           import hashlib,json,numpy as np
           from pathlib import Path
           base=Path('output/v586_cams_real_historical')
           d=json.loads((base/'CAMS_v586_actual_Historical_source_manifest.json').read_text())
-          assert d['calendar']=='noleap'
-          assert [v['days'] for v in d['windows']]==[3650,3650]
+          assert d['calendar']=='gregorian'
+          assert [v['days'] for v in d['windows']]==[3653,3652]
           assert d['forecast_or_calibration_performed'] is False
           for v in d['windows']:
               p=base/v['file']
               assert hashlib.sha256(p.read_bytes()).hexdigest()==v['sha256']
               with np.load(p,allow_pickle=False) as z:
-                  assert z['daily_TAS_K'].shape[0]==3650
+                  assert z['daily_TAS_K'].shape[0]==v['days']
                   assert np.isfinite(z['daily_TAS_K']).all()
           PY
       - uses: actions/upload-artifact@v4

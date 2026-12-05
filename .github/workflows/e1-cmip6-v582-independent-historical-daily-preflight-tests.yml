@@ -1,0 +1,31 @@
+name: E1 v5.82 native Historical independent contiguous-window preflight tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v582_independent_historical_daily_windows.py'
+      - 'tests/test_cmip6_v582_independent_historical_daily_windows.py'
+      - '.github/workflows/e1-cmip6-v582-independent-historical-daily-preflight-tests.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-native-calendar-preflight-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install independent Historical native calendar test requirements
+        run: python -m pip install 'numpy>=1.24,<3' cftime pytest
+      - name: Strict synthetic coverage and leak audit — no real source claims
+        run: python -m pytest -q tests/test_cmip6_v582_independent_historical_daily_windows.py
+      - name: Confirm this workflow did not create any real-source calibration outputs
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          assert not Path("output/v582_real_historical").exists()
+          print("PASS: only synthetic independent-Historical-native coverage tests; no trained corrections, no real source data")
+          PY

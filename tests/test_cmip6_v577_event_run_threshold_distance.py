@@ -6,7 +6,7 @@ from scripts.analyze_cmip6_v577_event_run_threshold_distance import (
 
 def fixture():
     truth=np.full((87,2,3),300.,dtype=np.float32)
-    truth[10:15]+=4.
+    truth[10:15]+=5.
     truth[30:34]+=3.
     # Populate every preregistered P95-distance bin without making a new 3-day event
     truth[50,0,0]=302.5

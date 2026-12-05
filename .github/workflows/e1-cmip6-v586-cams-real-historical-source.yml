@@ -1,0 +1,100 @@
+name: E1 v5.86 CAMS real 1960-79 Historical native daily source (no forecasts)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/e1-cmip6-v586-cams-real-historical-source.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: e1-v586-cams-native-source
+  cancel-in-progress: false
+jobs:
+  cams-original-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install real CMIP6 source packages and test dependencies
+        run: python -m pip install -e '.[test,era5]' 'cftime' 'zarr<4' 'gcsfs' 'fsspec'
+      - name: Test independent daily calendars and source separation
+        run: python -m pytest -q tests/test_cmip6_v586_awi_cams_source_export.py tests/test_cmip6_v582_independent_historical_daily_windows.py
+      - name: Restore original verified CAMS v5.15 real source-identification artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v515-CAMS-actual-native-regional-SSP-daily-pairs
+          run-id: 45898911977
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: inputs
+      - name: Reconstruct original CAMS v5.16 Historical source provenance from archived v5.15
+        run: |
+          python -m scripts.export_cmip6_v516_cams_historical \
+            --v515 inputs/e1_cmip6_v515_cams_native_regional_pairs.json \
+            --output data/processed/e1_cmip6_v516_cams_historical.npz
+      - name: Recover unique original CAMS store and catalog SHA from actual v5.15 audit
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          a=json.loads(Path('inputs/e1_cmip6_v515_cams_native_regional_pairs.json').read_text())
+          p=Path('data/processed/e1_cmip6_v516_cams_historical.json')
+          old=json.loads(p.read_text())
+          store=a['experiments']['historical']['store']
+          assert old['source_store']==store
+          assert old['catalog_sha256']==a['catalog_sha256']
+          assert old['native_calendar']=='noleap'
+          assert old['train_pairs']==900 and old['validation_pairs']==240
+          assert old['ssp_data_opened'] is False
+          q=Path('data/processed/e1_cmip6_v516_cams_historical.npz')
+          assert old['npz_sha256']==hashlib.sha256(q.read_bytes()).hexdigest()
+          catalog={
+              'status':'v586_rehydrated_from_source_verified_v515_with_original_catalog_sha',
+              'catalog_sha256':a['catalog_sha256'],
+              'selected_candidates':[{
+                  'source_id':'CAMS-CSM1-0','member_id':a['member'],
+                  'grid_label':a['grid'],
+                  'historical':{'store':store}
+              }]
+          }
+          assert catalog['selected_candidates'][0]['member_id']=='r1i1p1f1'
+          assert catalog['selected_candidates'][0]['grid_label']=='gn'
+          Path('data/processed/e1_cmip6_v586_cams_original_pinned_catalog.json').write_text(
+              json.dumps(catalog,indent=2)+'\n'
+          )
+          PY
+      - name: Export two complete decade-long real CAMS Historical native daily fields
+        run: |
+          python -m scripts.export_cmip6_v586_awi_cams_pre1980_contiguous_historical \
+            --gcm CAMS \
+            --manifest data/processed/e1_cmip6_v586_cams_original_pinned_catalog.json \
+            --previous-historical-json data/processed/e1_cmip6_v516_cams_historical.json \
+            --output-dir output/v586_cams_real_historical
+      - name: Enforce real CAMS 365-day native calendar and disjoint 3650-day source cohorts
+        run: |
+          python - <<'PY'
+          import hashlib,json,numpy as np
+          from pathlib import Path
+          base=Path('output/v586_cams_real_historical')
+          d=json.loads((base/'CAMS_v586_actual_Historical_source_manifest.json').read_text())
+          assert d['calendar']=='noleap'
+          assert [v['days'] for v in d['windows']]==[3650,3650]
+          assert d['forecast_or_calibration_performed'] is False
+          for v in d['windows']:
+              p=base/v['file']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==v['sha256']
+              with np.load(p,allow_pickle=False) as z:
+                  assert z['daily_TAS_K'].shape[0]==3650
+                  assert np.isfinite(z['daily_TAS_K']).all()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v586-CAMS-real-1960-1979-native-Historical-source-only-NOT-trained
+          path: output/v586_cams_real_historical/
+          retention-days: 60
+          if-no-files-found: warn

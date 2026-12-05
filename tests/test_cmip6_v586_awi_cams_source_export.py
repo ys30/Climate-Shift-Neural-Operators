@@ -47,14 +47,14 @@ def test_exact_original_historical_source_identity(gcm):
 
 
 @pytest.mark.parametrize("gcm,calendar", [
-    ("AWI", "proleptic_gregorian"), ("CAMS", "noleap")
+    ("AWI", "proleptic_gregorian"), ("CAMS", "gregorian")
 ])
 def test_frozen_native_full_daily_windows(gcm, calendar):
     all_dates = native_days(1959, 1981, calendar)
     fit = select_native_window(all_dates, 1960, 1969, calendar)
     hold = select_native_window(all_dates, 1970, 1979, calendar)
-    assert len(fit) == (3653 if gcm == "AWI" else 3650)
-    assert len(hold) == (3652 if gcm == "AWI" else 3650)
+    assert len(fit) == 3653
+    assert len(hold) == 3652
     assert fit[-1] < hold[0]
     assert all_dates[fit[0]] == "1960-01-01"
     assert all_dates[hold[-1]] == "1979-12-31"

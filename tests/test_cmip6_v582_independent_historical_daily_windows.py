@@ -14,7 +14,7 @@ def create_npz(path,gcm,dates,shape=(2,3)):
                         source_id=np.array(gcm))
 
 @pytest.mark.parametrize("gcm,calendar",[
-    ("AWI","proleptic_gregorian"),("BCC","noleap"),("CAMS","noleap")])
+    ("AWI","proleptic_gregorian"),("BCC","noleap"),("CAMS","gregorian")])
 def test_distinct_contiguous_historical_native_windows(tmp_path,gcm,calendar):
     fit=tmp_path/"fit.npz";val=tmp_path/"val.npz"
     create_npz(fit,gcm,native_days(1960,1969,calendar))
@@ -29,8 +29,8 @@ def test_distinct_contiguous_historical_native_windows(tmp_path,gcm,calendar):
     d=verify(gcm,fit,val,m,out)
     assert d["correction_parameters_fit"] is False
     assert d["chronological_forward_transfer_claimed"] is False
-    assert d["source_files"][0]["daily_source_days"]==(3653 if gcm=="AWI" else 3650)
-    assert d["source_files"][1]["daily_source_days"]==(3652 if gcm=="AWI" else 3650)
+    assert d["source_files"][0]["daily_source_days"]==(3653 if gcm in ("AWI","CAMS") else 3650)
+    assert d["source_files"][1]["daily_source_days"]==(3652 if gcm in ("AWI","CAMS") else 3650)
     with pytest.raises(FileExistsError):
         verify(gcm,fit,val,m,out)
 

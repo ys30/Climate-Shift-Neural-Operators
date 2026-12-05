@@ -61,7 +61,7 @@ def verify(gcm,calibration_file,holdout_file,source_metadata_file,out):
         not metadata.get("source_store_contains_only_historical_TAS")):
         raise ValueError("Unverified historical native daily source")
     manifests=[]
-    gridshape=None;latitudes=None
+    gridshape=None;latitudes=None;longitudes=None
     for label,path,(start,end) in [
       ("correction_fit",calibration_file,CALIBRATION),
       ("untouched_validation",holdout_file,HOLDOUT)]:
@@ -83,19 +83,24 @@ def verify(gcm,calibration_file,holdout_file,source_metadata_file,out):
             raise ValueError("Native TAS arrays must contain full contiguous daily 3D fields")
         if not np.isfinite(tas).all() or not 150.<float(tas.min())<=float(tas.max())<350.:
             raise ValueError("Invalid Kelvin Historical native source")
-        if lat.ndim!=1 or lon.ndim!=1 or not np.isfinite(lat).all() or not np.isfinite(lon).all():
+        if (lat.ndim!=1 or lon.ndim!=1 or not np.isfinite(lat).all()
+                or not np.isfinite(lon).all() or len(np.unique(lat))!=len(lat)
+                or len(np.unique(lon))!=len(lon)):
             raise ValueError("Invalid geographic source coordinates")
         if gridshape is None:
-            gridshape=tas.shape[1:];latitudes=lat.copy()
-        if tas.shape[1:]!=gridshape or not np.array_equal(lat,latitudes):
-            raise ValueError("Calibration and untouched validation must share native grid")
+            gridshape=tas.shape[1:];latitudes=lat.copy();longitudes=lon.copy()
+        if (tas.shape[1:]!=gridshape or not np.array_equal(lat,latitudes)
+                or not np.array_equal(lon,longitudes)):
+            raise ValueError("Calibration and untouched validation must share native grid and exact coordinates")
         years=np.array([int(date[:4]) for date in dates])
         if any(int(year) in FORBIDDEN_YEARS for year in years):
             raise ValueError("Overlaps existing frozen train/selection years")
         manifests.append({"role":label,"years":[start,end],"daily_source_days":len(dates),
                           "source_file_sha256":sha256(path),
                           "native_first_day":dates[0],"native_last_day":dates[-1],
-                          "common_native_shape":list(gridshape)})
+                          "common_native_shape":list(gridshape),
+                          "latitude_sha256":hashlib.sha256(lat.tobytes()).hexdigest(),
+                          "longitude_sha256":hashlib.sha256(lon.tobytes()).hexdigest()})
     d={
       "status":STATUS,"GCM":gcm,"original_source_CI_completed":False,
       "historical_source_metadata_sha256":sha256(source_metadata_file),

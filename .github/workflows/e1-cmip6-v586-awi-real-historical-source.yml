@@ -1,0 +1,75 @@
+name: E1 v5.86 AWI real 1960-79 Historical native daily source (no forecasts)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/e1-cmip6-v586-awi-real-historical-source.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: e1-v586-awi-native-source
+  cancel-in-progress: false
+jobs:
+  awi-original-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install exact source-capable environment
+        run: python -m pip install -e '.[test,era5]' 'cftime' 'zarr<4' 'gcsfs' 'fsspec'
+      - name: Test frozen calendar and source-identification contracts
+        run: python -m pytest -q tests/test_cmip6_v586_awi_cams_source_export.py tests/test_cmip6_v582_independent_historical_daily_windows.py
+      - name: Reconstruct AWI v4.5 original 1980-2014 sparse Historical provenance (old artifact expired)
+        run: |
+          python -m scripts.export_cmip6_awi_v45_historical \
+            --manifest experiments/cmip6_v40_first_two_catalog_triples.json \
+            --output data/processed/e1_cmip6_v45_awi_historical.npz
+      - name: Require reconstructed original AWI source identity and train-only provenance
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          p=Path('data/processed/e1_cmip6_v45_awi_historical.npz')
+          r=json.loads(p.with_suffix('.json').read_text())
+          assert r['dataset_sha256']==hashlib.sha256(p.read_bytes()).hexdigest()
+          assert r['train_years']==[1980,2004] and r['validation_years']==[2005,2014]
+          assert r['sample_count']=={'train':900,'validation':240,'total':1140}
+          assert r['ssp_test_data_read'] is False
+          print('Actual independently regenerated AWI original sparse-Historical source:',r['dataset_sha256'])
+          PY
+      - name: Export actual complete 1960-69 and 1970-79 AWI daily Historical Kelvin
+        run: |
+          python -m scripts.export_cmip6_v586_awi_cams_pre1980_contiguous_historical \
+            --gcm AWI \
+            --manifest experiments/cmip6_v40_first_two_catalog_triples.json \
+            --previous-historical-json data/processed/e1_cmip6_v45_awi_historical.json \
+            --output-dir output/v586_awi_real_historical
+      - name: Assert real-source two-decade contract, never a calibration claim
+        run: |
+          python - <<'PY'
+          import json,hashlib,numpy as np
+          from pathlib import Path
+          base=Path('output/v586_awi_real_historical')
+          m=json.loads((base/'AWI_v586_actual_Historical_source_manifest.json').read_text())
+          assert m['calendar']=='proleptic_gregorian'
+          assert m['native_grid_shape']==[26,27]
+          assert [v['days'] for v in m['windows']]==[3653,3652]
+          assert m['forecast_or_calibration_performed'] is False
+          for v in m['windows']:
+              p=base/v['file']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==v['sha256']
+              with np.load(p,allow_pickle=False) as z:
+                  assert z['daily_TAS_K'].shape==(v['days'],26,27)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e1-v586-AWI-real-1960-1979-native-Historical-source-only-NOT-trained
+          path: output/v586_awi_real_historical/
+          retention-days: 60
+          if-no-files-found: warn

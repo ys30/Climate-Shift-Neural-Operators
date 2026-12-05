@@ -307,6 +307,40 @@ For BCC and CAMS, **lower FNO4× RMSE** at a five-day lead coincided with **stro
 
 FNO1× showed even stronger damping than 4× in all three GCMs: forecast/reference temporal SD ratios were **0.788, 0.679 and 0.580** for AWI, BCC and CAMS, respectively; CAMS FNO1× five-day event Recall was **4.90%**. These numbers describe the specified frozen model/region/CMIP6 cases only, not general neural-operator behavior. The strong AWI/BCC/CAMS variability differences may also reflect forecast regression, model structure, spatial smoothing, temporal autoregressive convergence or the choice of monthly threshold. **No causal decomposition, event-run-length intervention, multi-region assessment, or multi-GCM population significance test has been conducted.** The separate historical strict source equivalence problem remains **81/84 failed**, unaffected by the new independently successful original frozen experiment runs.
 
+## v5.77 additional analysis: reference-event omission, interior streak retention and P95-distance errors
+
+Original-source frozen five-day recursive experiments have now **passed CI** in each of the three GCMs: [AWI #47470467435](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47470467435) and [BCC/CAMS #47470467451](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47470467451), alongside the repaired [unit tests #47470467471](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47470467471). The experiment used the same original Historical-frozen FNO 1× and 4× checkpoints, 3 training seeds per FNO arm, four correlated year–SSP future conditions, the common 87-day native summer target window, and genuine lead-five recursive forecasts **without teacher forcing**. All 24 original archived one-step frozen FNO forecasts per GCM matched within the predeclared 0.001 K numerical gate. Complete original source data and boundary qualifications are documented in the [v5.77/v5.78 event-run report](../docs/E1_V578_THREE_GCM_CI_SOURCE_VERIFIED_EVENT_RUN_LENGTH_AND_P95_2026-12-04.md). An independent [v5.78 three-GCM source synthesis](../.github/workflows/e1-cmip6-v578-three-gcm-event-run-joint-audit.yml) has been submitted for additional verification.
+
+We compared the fractions of actual ≥3-day native hot-event runs that the corresponding lead-five forecast **(a)** entirely failed to label as hot anywhere inside the true-event dates, and **(b)** preserved as **at least three consecutive predicted hot days within those dates**. These strict *interior* event metrics are distinct from the existing area-weighted event-day Recall/FPR (a predicted event can extend beyond the true run dates). All reference and predicted run lengths are censored at the 87-day target window boundary.
+
+**Table 9.** Five-day original-frozen source episode-level diagnostic, four correlated future conditions averaged within GCM, native cosine-area weighted.
+
+| GCM | Model | True ≥3-day event runs with zero predicted hot days inside (%) | True runs containing ≥3 consecutive predicted hot days inside (%) |
+|---|---|---:|---:|
+| AWI | Persistence | 32.05 | 36.19 |
+| AWI | FNO 4× | 35.09 | 40.10 |
+| BCC | Persistence | 31.09 | 38.12 |
+| BCC | FNO 4× | **52.62** | 27.96 |
+| CAMS | Persistence | 39.05 | 23.37 |
+| CAMS | FNO 4× | **56.07** | 21.89 |
+
+BCC and CAMS FNO4× **fully omitted a larger fraction of true qualifying event runs** than Persistence (+21.53 and +17.02 percentage points, respectively), whereas AWI FNO4× had modestly greater interior three-day retention (+3.91 pp) despite somewhat more fully missed runs (+3.04 pp). This shows that reduced Recall in BCC and CAMS includes extensive **entire-event omission** and is not sufficiently described as simple one-day episode fragmentation. A separate `any non-hot forecast day inside the true run` fraction should not be mislabeled as fragmentation: it also includes late start and early end of otherwise contiguous forecast hot runs.
+
+**Table 10.** Error on the wrong side of Historical monthly local P95, conditional on true native target temperature exceeding that threshold by different fixed margins (percent of original area-day bin).
+
+| GCM | Model | True (0,1] K above P95 | True (1,2] K above P95 | True >2 K above P95 |
+|---|---|---:|---:|---:|
+| AWI | Persistence | 63.79 | 55.14 | 47.15 |
+| AWI | FNO 4× | 61.25 | 54.17 | 46.13 |
+| BCC | Persistence | 52.09 | 47.96 | 45.73 |
+| BCC | FNO 4× | **60.64** | **65.32** | **67.66** |
+| CAMS | Persistence | 71.82 | 64.19 | 63.21 |
+| CAMS | FNO 4× | **78.43** | **74.12** | **71.03** |
+
+In BCC and CAMS, the increased FNO4× hot-day omission is evident **even when reference temperatures exceed P95 by more than 2 K**, indicating that error is **not limited to borderline threshold values**. The earlier observed temporal-amplitude attenuation and hot-tail underprediction are consistent with the error pattern but are **not identified causal mechanisms**. Conversely, AWI FNO4× shows fewer wrong-side predictions on truly hot days across these threshold margins and more errors directly below P95, compatible with a higher false-alarm burden.
+
+Only **three independent GCM members** are included: the four future conditions and frozen seeds within each are correlated. No inferential GCM-population confidence interval, episode-level hypothesis test, causal effect, observational validation or strict original cross-version source equivalence is claimed. The older strict 84-row cross-version matching remains **81/84 FAILED**.
+
 ## Data and code availability
 
 The matched [Persistence-versus-FNO original-condition baseline audit](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47036284405) provides 36 group means and 24 matched contrasts, with source artifact #15684699105. The source code and experiment audit are maintained in the [Climate-Shift-Neural-Operators repository](https://github.com/ys30/Climate-Shift-Neural-Operators). The immutable GitHub Actions [372-row source-native exploration](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850) and [CSV/manifest artifact](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46774366850/artifacts/15555207262) document fixed input run IDs, source SHA hashes, original zero-offset mismatch diagnostics and complete CSV results. The [two-figure CI job](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46980345130) regenerates PNG and SVG versions from the archived original results. No original raw CMIP6 fields or all model checkpoints are claimed to be bundled in the small manuscript file. Prior to submission, ensure dataset access conditions and stable public archival identifiers are documented; GitHub Actions artifact retention is not permanent research-data archiving.

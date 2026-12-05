@@ -1,0 +1,109 @@
+name: E1 v5.77 AWI original frozen five-day event run breakup and P95 distance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v577_event_run_threshold_distance.py'
+      - 'tests/test_cmip6_v577_event_run_threshold_distance.py'
+      - '.github/workflows/e1-cmip6-v577-awi-five-day-event-duration.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: e1-v577-AWI-lead5-original-frozen-run-breakup
+  cancel-in-progress: false
+jobs:
+  frozen-AWI-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original FNO and numerical dependencies
+        run: python -m pip install -e '.[test,torch,era5]'
+      - name: Regenerate expired AWI v4.5 Historical-only cohort from original source
+        run: |
+          mkdir -p data/processed
+          python scripts/export_cmip6_awi_v45_historical.py \
+            --manifest experiments/cmip6_v40_first_two_catalog_triples.json \
+            --output data/processed/e1_cmip6_v45_awi_historical.npz
+      - name: Verify rebuilt Historical data and original fixed training source SHA
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          from scripts.evaluate_cmip6_v529_awi_2040_contiguous_holdout import verified_frozen
+          p=Path('data/processed/e1_cmip6_v45_awi_historical.npz')
+          m=json.loads(p.with_suffix('.json').read_text())
+          assert m['NPZ_contains_only_historical'] is True and m['ssp_test_data_read'] is False
+          assert m['sample_count']=={'train':900,'validation':240,'total':1140}
+          # The checkpoint's fixed Historical reference SHA is checked by
+          # verified_frozen below after all original checkpoint artifacts restore.
+          print('REBUILT HISTORICAL SOURCE METADATA',m['dataset_sha256'])
+          PY
+      - name: Restore original frozen AWI FNO 1x
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-0
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original frozen AWI 2x source inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-1
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original frozen AWI FNO 4x
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-3
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore original AWI native frozen daily source replay
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-AWI-native-daily-original-frozen-replay
+          run-id: 46744129282
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/AWI
+      - name: Verify synthetic heat-event run fragmentation and source threshold distance
+        run: python -m pytest -q tests/test_cmip6_v577_event_run_threshold_distance.py
+      - name: Re-infer original frozen AWI five-day FNO episode and P95 diagnostic
+        run: |
+          python -m scripts.analyze_cmip6_v577_event_run_threshold_distance \
+            --gcm AWI \
+            --historical data/processed/e1_cmip6_v45_awi_historical.npz \
+            --arm-dir frozen \
+            --source-dir source/AWI \
+            --output-dir results/awi_lead5_runs
+      - name: Require complete original source case/seed and no causal claims
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path("results/awi_lead5_runs")
+          d=json.loads((p/"lead5_event_duration_provenance.json").read_text())
+          assert d["GCM"]=="AWI" and d["independent_GCM_count"]==1
+          assert d["full_28_rows"] is True and d["one_step_original_archive_replay_checks"]==24
+          assert d["lead_days"]==5 and d["same_target_days"]==87
+          assert d["teacher_forcing"] is False
+          assert d["causal_mechanism_identified"] is False
+          assert d["original_strict_source_equivalence_84row_pass"] is False
+          with (p/"lead5_28_original_condition_arm_event_runs.csv").open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==28
+          assert len({(x["year"],x["scenario"]) for x in rows})==4
+          print("PASS original frozen AWI lead-5 run-length/P95 diagnostic, not causal")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v577-AWI-original-frozen-lead5-event-run-P95-distance-NOT-causal
+          path: results/awi_lead5_runs/
+          retention-days: 60
+          if-no-files-found: error

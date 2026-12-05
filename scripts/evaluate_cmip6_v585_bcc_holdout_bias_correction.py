@@ -15,7 +15,15 @@ import argparse,csv,json
 from pathlib import Path
 import numpy as np
 from scripts.analyze_cmip6_v569_multilead_persistence_reference import qualified,digest
-from scripts.analyze_cmip6_v577_event_run_threshold_distance import runs
+# Keep this postprocessing-only audit independent of frozen network/torch imports.
+# Same half-open run convention as the original v5.77 native event diagnostics.
+def runs(mask):
+    mask=np.asarray(mask,dtype=bool)
+    if mask.ndim!=1:
+        raise ValueError("Expected one native-cell daily event sequence")
+    starts=np.flatnonzero(mask & ~np.r_[False,mask[:-1]])
+    ends=np.flatnonzero(mask & ~np.r_[mask[1:],False])+1
+    return zip(starts,ends)
 
 STATUS="v585_BCC_REAL_HISTORICAL_SEPARATE_1960S_BIAS_FIT_1970S_HOLDOUT_NOT_FUTURE"
 SEEDS=(11,22,33)

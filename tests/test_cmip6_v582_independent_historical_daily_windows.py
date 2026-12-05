@@ -47,3 +47,52 @@ def test_missing_leap_day_or_duplicate_source_day_rejected(tmp_path):
         "source_store_contains_only_historical_TAS":True}))
     with pytest.raises(ValueError,match="missing"):
         verify("AWI",fit,val,m,tmp_path/"result.json")
+
+
+@pytest.mark.parametrize("gcm,calendar", [
+    ("AWI", "proleptic_gregorian"), ("BCC", "noleap"), ("CAMS", "noleap")
+])
+def test_reject_equal_shape_but_shifted_native_longitudes(tmp_path, gcm, calendar):
+    """A changed longitude grid cannot be hidden behind the same dimensions."""
+    fit = tmp_path / "fit.npz"
+    val = tmp_path / "val.npz"
+    create_npz(fit, gcm, native_days(1960, 1969, calendar))
+    create_npz(val, gcm, native_days(1970, 1979, calendar))
+    with np.load(val, allow_pickle=False) as data:
+        values = {key: data[key] for key in data.files}
+    values["longitude_east_degrees"] = values["longitude_east_degrees"] + 0.5
+    np.savez_compressed(val, **values)
+    metadata = {
+        "GCM": gcm, "experiment": "historical", "native_calendar": calendar,
+        "source_member_id": "r1i1p1f1", "grid_label": "gn",
+        "source_catalog_sha256": "a" * 64,
+        "source_store": "gs://cmip6/example/historical/r1i1p1f1/gn/day/tas/",
+        "source_store_contains_only_historical_TAS": True,
+    }
+    m = tmp_path / "source.json"
+    m.write_text(json.dumps(metadata))
+    with pytest.raises(ValueError, match="exact coordinates"):
+        verify(gcm, fit, val, m, tmp_path / "audit.json")
+
+
+def test_reject_duplicate_native_longitude_coordinates(tmp_path):
+    fit = tmp_path / "fit.npz"
+    val = tmp_path / "val.npz"
+    create_npz(fit, "AWI", native_days(1960, 1969, "proleptic_gregorian"))
+    create_npz(val, "AWI", native_days(1970, 1979, "proleptic_gregorian"))
+    with np.load(fit, allow_pickle=False) as data:
+        values = {key: data[key] for key in data.files}
+    values["longitude_east_degrees"] = np.array([245., 246., 246.])
+    np.savez_compressed(fit, **values)
+    metadata = {
+        "GCM": "AWI", "experiment": "historical",
+        "native_calendar": "proleptic_gregorian",
+        "source_member_id": "r1i1p1f1", "grid_label": "gn",
+        "source_catalog_sha256": "a" * 64,
+        "source_store": "gs://cmip6/example/historical/r1i1p1f1/gn/day/tas/",
+        "source_store_contains_only_historical_TAS": True,
+    }
+    m = tmp_path / "source.json"
+    m.write_text(json.dumps(metadata))
+    with pytest.raises(ValueError, match="Invalid geographic"):
+        verify("AWI", fit, val, m, tmp_path / "audit.json")

@@ -8,6 +8,10 @@ def fixture():
     truth=np.full((87,2,3),300.,dtype=np.float32)
     truth[10:15]+=4.
     truth[30:34]+=3.
+    # Populate every preregistered P95-distance bin without making a new 3-day event
+    truth[50,0,0]=302.5
+    truth[51,0,0]=303.5
+    truth[52,0,0]=301.5
     threshold=np.full((87,2,3),302.,dtype=np.float32)
     lat=np.array([30.,35.])
     return truth,threshold,lat

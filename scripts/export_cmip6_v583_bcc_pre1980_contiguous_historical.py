@@ -66,12 +66,43 @@ def extract(manifest,previous_historical_json,output_dir):
             expected=native_days(start,end,"noleap")
             left=cftime.date2num(cftime.DatetimeNoLeap(start,1,1),units,calendar=calendar)
             right=cftime.date2num(cftime.DatetimeNoLeap(end+1,1,1),units,calendar=calendar)
+            # Daily CF numeric times may carry a constant non-midnight
+            # timestamp (e.g. 12:00), even when their native dates are
+            # precisely consecutive. Decode original calendar *dates*
+            # instead of demanding numeric equality to midnight.
             i=int(np.searchsorted(numeric,left))
-            j=int(np.searchsorted(numeric,right))
+            if i and i<len(numeric):
+                earlier=float(numeric[i-1])
+                if earlier>=left and earlier<left+1:
+                    i-=1
+            j=i+len(expected)
             index=numeric[i:j]
+            native=cftime.num2date(index,units,calendar=calendar,
+                only_use_cftime_datetimes=True)
+            actual=np.asarray([f"{v.year:04d}-{v.month:02d}-{v.day:02d}"
+                for v in native],dtype="U10")
+            delta=np.diff(index)
             if (len(index)!=len(expected) or
-                not np.allclose(index,left+np.arange(len(expected)),atol=1e-8,rtol=0)):
-                raise ValueError(f"{role} missing/duplicated native daily Historical source days")
+                not np.array_equal(actual,expected) or
+                not np.allclose(delta,1.,rtol=0,atol=1e-7)):
+                info={
+                    "role":role,"requested_dates":[expected[0],expected[-1]],
+                    "available_CF_time_count":int(len(numeric)),
+                    "source_start":str(cftime.num2date(numeric[0],units,calendar=calendar)),
+                    "source_end":str(cftime.num2date(numeric[-1],units,calendar=calendar)),
+                    "actual_count":len(actual),
+                    "actual_first":actual[0] if len(actual) else None,
+                    "actual_last":actual[-1] if len(actual) else None,
+                    "first_wrong_native_date":next((
+                       [int(k),str(actual[k]),str(expected[k])]
+                       for k in range(min(len(actual),len(expected)))
+                       if actual[k]!=expected[k]),None),
+                    "first_nonunit_native_gap":next((
+                       [int(k),float(v)] for k,v in enumerate(delta)
+                       if not np.isclose(v,1.,rtol=0,atol=1e-7)),None)
+                }
+                raise ValueError("Historical source native daily date coverage fails: "+
+                                 json.dumps(info,sort_keys=True))
             data=np.asarray(tas.isel(time=slice(i,j),lat=ilat,lon=ilon).values,dtype=np.float32)
             if data.shape!=(len(expected),23,23) or not np.isfinite(data).all():
                 raise ValueError("Historical temperature grid or source daily coverage invalid")

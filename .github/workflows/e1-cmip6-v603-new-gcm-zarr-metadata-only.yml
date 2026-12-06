@@ -1,0 +1,60 @@
+name: E1 v6.03 three new GCM Zarr consolidated metadata only screening
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/inspect_cmip6_v603_new_gcm_zarr_metadata_only.py'
+      - 'tests/test_cmip6_v603_new_gcm_zarr_metadata_only.py'
+      - '.github/workflows/e1-cmip6-v603-new-gcm-zarr-metadata-only.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  public-zarr-metadata-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test exact Zarr metadata endpoint and absence of target-data inspection
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v603_new_gcm_zarr_metadata_only.py
+      - name: Restore original Pangeo CSV catalog discovery only
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v602-public-Pangeo-new-GCM-paired-day-tas-CATALOG-CANDIDATES-ONLY
+          run-id: 47692375192
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v602
+      - name: Inspect three independent GCMs public .zmetadata ONLY
+        run: |
+          python -m scripts.inspect_cmip6_v603_new_gcm_zarr_metadata_only \
+            --v602-source original/v602/v602_new_GCM_day_tas_both_SSP_CATALOG_CANDIDATES_NOT_VERIFIED.json \
+            --output-dir results/v603_metadata
+      - name: Validate truthful preflight limitations and original data isolation
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v603_metadata/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json')
+          m=json.loads(p.read_text())
+          assert m['status']=='v603_BOUNDED_ZARR_CONSOLIDATED_METADATA_SCREEN_ONLY'
+          assert m['metadata_candidate_GCM_count']==3
+          assert set(m['candidate_source_names'])=={'ACCESS-CM2','CESM2','CNRM-CM6-1'}
+          assert m['future_target_values_read'] is False
+          assert m['native_time_coordinate_chunk_values_read'] is False
+          assert m['future_calendar_year_2060_to_2069_coverage_proven'] is False
+          assert m['forecast_model_run_executed'] is False
+          assert m['eligibility_to_claim_prospective_SSP_validation'] is False
+          print('PASS: bounded metadata screen, no future TAS array or original FNO evidence claim')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          path: results/v603_metadata/
+          retention-days: 60
+          if-no-files-found: error

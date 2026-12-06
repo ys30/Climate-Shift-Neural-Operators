@@ -50,7 +50,7 @@ def test_missing_leap_day_or_duplicate_source_day_rejected(tmp_path):
 
 
 @pytest.mark.parametrize("gcm,calendar", [
-    ("AWI", "proleptic_gregorian"), ("BCC", "noleap"), ("CAMS", "noleap")
+    ("AWI", "proleptic_gregorian"), ("BCC", "noleap"), ("CAMS", "gregorian")
 ])
 def test_reject_equal_shape_but_shifted_native_longitudes(tmp_path, gcm, calendar):
     """A changed longitude grid cannot be hidden behind the same dimensions."""

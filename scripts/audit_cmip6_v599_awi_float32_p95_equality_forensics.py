@@ -26,10 +26,11 @@ ARMS.extend(("fno",w,s,f"fno_weight_{w-1}_seed_{s}_TAS_K")
 CASES={(y,s) for y in (2040,2050) for s in ("ssp245","ssp585")}
 
 def original_and_tied_metrics(pred,truth,threshold,lat):
+    if (not np.isfinite(pred).all() or not np.isfinite(truth).all()
+        or not np.isfinite(threshold).all() or not np.isfinite(lat).all()):
+        raise ValueError("Nonfinite frozen original source")
     strict=event_confusion(truth,pred,threshold,lat)
     ties=(pred==threshold)
-    if np.any(~np.isfinite(pred)) or np.any(~np.isfinite(threshold)):
-        raise ValueError("Nonfinite frozen original source")
     # Diagnostic ONLY: one float32 ULP at EXACT equality. Strict source still unchanged.
     counter=pred.copy()
     if not np.issubdtype(pred.dtype,np.floating):

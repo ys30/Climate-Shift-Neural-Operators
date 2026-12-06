@@ -68,7 +68,7 @@ def summer_targets(dates, temps, start, end):
     origin = np.stack(origins).astype(np.float32)
     truth = np.stack(truths).astype(np.float32)
     month = np.asarray(months, dtype=np.int8)
-    if origin.shape != truth.shape != (10, 87, *SHAPE):
+    if origin.shape != (10, 87, *SHAPE) or truth.shape != (10, 87, *SHAPE):
         raise ValueError("Incorrect 5-day AWI autoregressive origin/target cohort")
     return origin, truth, month
 

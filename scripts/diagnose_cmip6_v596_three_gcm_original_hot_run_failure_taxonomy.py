@@ -92,7 +92,14 @@ def run(source_root,forecast_root,output_dir):
     for gcm in ("AWI","BCC","CAMS"):
         validate_source(gcm,sources/gcm.lower())
         z,offsets,proof=original_inputs(gcm,forecasts/gcm.lower(),sources/gcm.lower())
-        evidence[gcm]=proof
+        # Replay the published original omitted/retained event-run fractions.
+        detail_path=sources/gcm.lower()/GCM_CONFIG[gcm][1]
+        with detail_path.open(newline="") as f:
+            archived=list(csv.DictReader(f))
+        if len(archived)!=7:raise ValueError(gcm+" original seven seed/model rows missing")
+        archive_index={(x["model"],x["seed"]):x for x in archived}
+        if len(archive_index)!=7:raise ValueError(gcm+" duplicate seed/model")
+        evidence[gcm]={**proof,"original_7_record_sha256":sha(detail_path)}
         for model,seed,pred in each_model(z,offsets):
             totals=np.zeros(len(LABELS))
             total_days=np.zeros(len(LABELS))
@@ -127,6 +134,16 @@ def run(source_root,forecast_root,output_dir):
                     "classification_halo_days":HALO,
                     "1970s_threshold_or_model_tuned":False,
                 })
+            rec=archive_index.get((model,seed))
+            if rec is None:raise ValueError(gcm+" missing original run metric row")
+            for actual,field in (
+                (omitted/n_runs,"weighted_true_run_fully_omitted_fraction"),
+                (retained/n_runs,"weighted_true_run_interior_3day_retention_fraction")
+            ):
+                expected=float(rec[field])
+                if not np.isclose(actual,expected,rtol=0,atol=2e-5):
+                    raise ValueError(gcm+"/"+model+"/"+seed+
+                                     " original historical run-score replay failed "+field)
             if not np.isclose(totals.sum(),n_runs,rtol=1e-9,atol=1e-5):
                 raise ValueError(f"{gcm} weighted original run inventory failed")
             if not np.isclose(rows[-1]["fraction_interior_3day_retained"],
@@ -149,6 +166,7 @@ def run(source_root,forecast_root,output_dir):
         "event_run_min_duration_days":RUN_MIN,"timing_halo_days":HALO,
         "run_categories":list(LABELS),
         "classification_exclusive":True,"original_true_run_inventory_preserved":True,
+        "original_7record_missed_and_retained_run_rates_replayed":True,
         "observed_truth_to_define_bins_only":True,
         "timing_shift_class_is_operational_not_causal":True,
         "new_model_fitted":False,"new_threshold_selected":False,

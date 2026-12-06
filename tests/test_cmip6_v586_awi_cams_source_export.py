@@ -10,10 +10,11 @@ from scripts.audit_cmip6_v582_independent_historical_daily_windows import native
 def fixture(gcm):
     model = {"AWI": "AWI-CM-1-1-MR", "CAMS": "CAMS-CSM1-0"}[gcm]
     url = f"gs://cmip6/CMIP6/Fake/{model}/historical/r1i1p1f1/gn/day/tas/zarr"
+    member = "r2i1p1f1" if gcm == "CAMS" else "r1i1p1f1"
     manifest = {
         "catalog_sha256": "a" * 64,
         "selected_candidates": [{
-            "source_id": model, "member_id": "r1i1p1f1", "grid_label": "gn",
+            "source_id": model, "member_id": member, "grid_label": "gn",
             "historical": {"store": url},
         }]
     }
@@ -24,14 +25,14 @@ def fixture(gcm):
         previous.update({
             "status": "v45_historical_dense_sparsely_sampled_training_ready_no_model_training",
             "source": url, "source_catalog_sha256": "a" * 64,
-            "model": model, "member": "r1i1p1f1", "grid": "gn",
+            "model": model, "member": member, "grid": "gn",
             "region_grid_shape": [26, 27], "ssp_test_data_read": False,
         })
     else:
         previous.update({
             "status": "v516_CAMS_native_historical_only_1140_pairs_training_ready",
             "source_store": url, "catalog_sha256": "a" * 64,
-            "source_id": model, "member_id": "r1i1p1f1", "grid_label": "gn",
+            "source_id": model, "member_id": member, "grid_label": "gn",
             "ssp_data_opened": False,
         })
     return manifest, previous, url

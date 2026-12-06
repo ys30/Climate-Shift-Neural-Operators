@@ -49,7 +49,7 @@ def test_missing_year_or_duplicate_model_fails_closed(tmp_path):
     with a.open("w",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]))
         w.writeheader();w.writerows(rows)
-    with pytest.raises(ValueError,match="210"):
+    with pytest.raises(ValueError,match="3 GCM x 7 models x 10 summers"):
         verified_annual(a,m)
 
 def test_zero_contrast_in_leave_one_year_out():

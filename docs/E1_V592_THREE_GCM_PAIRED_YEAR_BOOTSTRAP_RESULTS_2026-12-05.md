@@ -4,7 +4,7 @@
 
 ## Design and independent source evidence
 
-Original AWI, BCC and CAMS frozen FNO4× forecasts at lead five days. Native daily mean TAS (K), fixed 1980–2004 Historical training-only monthly-local P95. 1960–1969 source is used solely to fit one seed-specific scalar additive correction; 1970–1979 is held out and scored only once, ten independent year-level summer blocks, 87 target days each. These dates are **earlier than original 1980–2004 training and 2005–2014 checkpoint selection**. This is NOT prospective, future SSP generalization, a climate-change causal attribution, or a test of random GCM population.
+Original AWI, BCC and CAMS frozen FNO4× forecasts at lead five days. Native daily mean TAS (K), fixed 1980–2004 Historical training-only monthly-local P95. 1960–1969 source is used solely to fit one seed-specific scalar additive correction; 1970–1979 is held out and scored only once, ten disjoint year-level summer blocks, 87 target days each. These dates are **earlier than original 1980–2004 training and 2005–2014 checkpoint selection**. This is NOT prospective, future SSP generalization, a climate-change causal attribution, or a test of random GCM population.
 
 The v5.92 program independently recomputed all original 1970s source-year SSE, event TP, FP, FN and TN from all three SHA-verified native frozen forecast tensor archives and **reconciled** their 10-year aggregate metrics against successful original v5.85/v5.88/v5.90 calculations. Original seed set (11, 22, 33) remains fixed, and summer-year blocks—not correlated daily targets, pixels, or seeds—are resampled. Each original GCM receives 2,000 seeded ten-year within-model paired bootstrap replicates. The contrasts are **FNO method minus native Persistence**, not causal effects.
 
@@ -32,7 +32,7 @@ FNO values are the arithmetic means of original three-seed **model-level metrics
 | BCC | −0.20375 [−0.37174, −0.03767] | −2.325 [−8.356, +5.261] | −7.022 [−12.638, −1.586] |
 | CAMS | −0.25976 [−0.36263, −0.15649] | −1.557 [−3.681, +0.388] | −0.876 [−2.131, +0.210] |
 
-Intervals conditional on original ten year blocks and models, obtained by resampling **year IDs in paired form** within each GCM; every selected year contributes all source and predicted target fields. No population p-values or broad GCM generalization are inferred. AWI and BCC have below-zero CSI-difference intervals; CAMS's interval crosses zero. AWI's RMSE difference interval crosses zero; BCC and CAMS are below zero. Only AWI shows a below-zero event recall-difference interval; BCC and CAMS cross zero. **Cross-zero is not evidence of equivalence.**
+Intervals conditional on original ten year blocks and models, obtained by resampling **year IDs in paired form** within each GCM; every selected year contributes all source and predicted target fields. Interannual persistence may remain, so percentile intervals are not guaranteed frequentist coverage intervals. No population p-values or broad GCM generalization are inferred. AWI and BCC have below-zero CSI-difference intervals; CAMS's interval crosses zero. AWI's RMSE difference interval crosses zero; BCC and CAMS are below zero. Only AWI shows a below-zero event recall-difference interval; BCC and CAMS cross zero. **Cross-zero is not evidence of equivalence.**
 
 ## Research interpretation
 

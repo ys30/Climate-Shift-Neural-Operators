@@ -39,7 +39,7 @@ def test_no_interior_predicted_hot_days_but_nearby_shift():
     true,pred,p95,months,lat=cohort()
     pred[:,0,1]=299.
     pred[15:18,0,1]=301. # qualified hot forecast adjacent to observed true run
-    counts,_,_,missed,_=run_categories(true,pred,months,lat)
+    counts,_,_,missed,_=run_categories(true,pred,months,p95,lat)
     assert counts[1]>0 # genuine 3day nearby forecast
     assert missed==pytest.approx(sum(np.cos(np.deg2rad(lat))))
 

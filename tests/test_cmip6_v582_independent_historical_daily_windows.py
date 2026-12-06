@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from scripts.audit_cmip6_v582_independent_historical_daily_windows import (
-    native_days,verify
+    native_days,verify,MEMBERS
 )
 
 def create_npz(path,gcm,dates,shape=(2,3)):
@@ -20,7 +20,7 @@ def test_distinct_contiguous_historical_native_windows(tmp_path,gcm,calendar):
     create_npz(fit,gcm,native_days(1960,1969,calendar))
     create_npz(val,gcm,native_days(1970,1979,calendar))
     metadata={"GCM":gcm,"experiment":"historical","native_calendar":calendar,
-              "source_member_id":"r1i1p1f1","grid_label":"gn",
+              "source_member_id":MEMBERS[gcm],"grid_label":"gn",
               "source_catalog_sha256":"a"*64,
               "source_store":"gs://some-bucket/CMIP6/historical/r1i1p1f1/gn/day/tas/",
               "source_store_contains_only_historical_TAS":True}
@@ -64,7 +64,7 @@ def test_reject_equal_shape_but_shifted_native_longitudes(tmp_path, gcm, calenda
     np.savez_compressed(val, **values)
     metadata = {
         "GCM": gcm, "experiment": "historical", "native_calendar": calendar,
-        "source_member_id": "r1i1p1f1", "grid_label": "gn",
+        "source_member_id": MEMBERS[gcm], "grid_label": "gn",
         "source_catalog_sha256": "a" * 64,
         "source_store": "gs://cmip6/example/historical/r1i1p1f1/gn/day/tas/",
         "source_store_contains_only_historical_TAS": True,

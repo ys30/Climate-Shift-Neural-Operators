@@ -1,0 +1,93 @@
+name: E1 v5.87 AWI real Historical original frozen FNO4x lead5 forecasts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v587_awi_real_historical_frozen_fno_lead5.py'
+      - '.github/workflows/e1-cmip6-v587-awi-real-historical-frozen-lead5.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-frozen-awi-real-historical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the original model and calendar dependencies
+        run: python -m pip install -e '.[test,torch,era5]' cftime
+      - name: Restore source-verified original AWI frozen FNO 1x and normalizers
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-0
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore original AWI frozen FNO 2x checkpoint inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-1
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore original AWI frozen FNO 4x checkpoints
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-cmip6-v47-historical-weight-3
+          run-id: 45861178303
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore successful AWI real 1960-1979 Historical full daily source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v586-AWI-real-1960-1979-native-Historical-source-only-NOT-trained
+          run-id: 47571036047
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/actual
+      - name: Regenerate original sparse 1980-2014 Historical normalizer/cohort
+        run: |
+          mkdir -p data/processed
+          python scripts/export_cmip6_awi_v45_historical.py \
+            --manifest experiments/cmip6_v40_first_two_catalog_triples.json \
+            --output data/processed/e1_cmip6_v45_awi_historical.npz
+      - name: Require real full source and original frozen checkpoint source hash
+        run: |
+          python -m pytest -q tests/test_cmip6_v582_independent_historical_daily_windows.py tests/test_cmip6_v586_awi_cams_source_export.py
+      - name: Generate original AWI frozen five-day true autoregressive forecasts
+        run: |
+          python -m scripts.run_cmip6_v587_awi_real_historical_frozen_fno_lead5 \
+            --historical data/processed/e1_cmip6_v45_awi_historical.npz \
+            --checkpoint-dir frozen \
+            --source-dir source/actual \
+            --output-dir results/v587_awi
+      - name: Verify original source SHA and source-only forecast manifest
+        run: |
+          python - <<'PY'
+          import json,hashlib,numpy as np
+          from pathlib import Path
+          root=Path('results/v587_awi')
+          m=json.loads((root/'v587_AWI_real_Historical_frozen_forecast_manifest.json').read_text())
+          assert m['GCM']=='AWI' and m['original_checkpoint_model_count']==18
+          assert m['target_days_per_year']==87 and m['lead_days']==5
+          assert m['SSP_data_opened'] is False and m['correction_fitted'] is False
+          assert m['teacher_forcing_after_origin'] is False
+          for role in ('correction_fit','untouched_validation'):
+              p=root/f'v587_AWI_{role}_original_frozen_lead5_daily_predictions.npz'
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==m['prediction_archive_sha256_by_role'][role]
+              with np.load(p,allow_pickle=False) as d:
+                  assert d['reference_TAS_K'].shape==(10,87,26,27)
+                  assert d['persistence_TAS_K'].shape==(10,87,26,27)
+                  assert d['historical_train_only_monthly_P95_K'].shape==(12,26,27)
+                  assert all(d[f'fno4_seed_{seed}_TAS_K'].shape==(10,87,26,27) for seed in (11,22,33))
+          print('PASS real AWI original frozen five-day Historical predictions, not correction')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v587-AWI-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          path: results/v587_awi/
+          retention-days: 60
+          if-no-files-found: error

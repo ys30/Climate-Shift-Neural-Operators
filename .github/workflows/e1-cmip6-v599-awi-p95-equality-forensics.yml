@@ -1,0 +1,80 @@
+name: E1 v5.99 old AWI P95 float32 threshold equality forensic
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v599_awi_float32_p95_equality_forensics.py'
+      - 'tests/test_cmip6_v599_awi_float32_p95_equality_forensics.py'
+      - '.github/workflows/e1-cmip6-v599-awi-p95-equality-forensics.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  immutable-original-AWI-source-equality-forensic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test exact fixed original P95 source boundary and diagnostic only one-ULP change
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v599_awi_float32_p95_equality_forensics.py
+      - name: Retrieve 84-row successful original source-reconstructed FNO weighted confusion
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v565-three-GCM-original-frozen-native-3day-TP-FP-FN-TN-FPR
+          run-id: 46237399588
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v565
+      - name: Retrieve old strict 84-row direct-vs-reconstructed failure inventory
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-original-84-source-mismatch-diagnostics-NOT-VERIFIED
+          run-id: 46749310322
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v568
+      - name: Retrieve original frozen AWI native 2040-2050 four-scenario daily arrays
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v568-AWI-native-daily-original-frozen-replay
+          run-id: 46744098211
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/AWI
+      - name: Recompute original 28 AWI seed arms and exact-P95 float32 one-ULP diagnostic
+        run: |
+          python -m scripts.audit_cmip6_v599_awi_float32_p95_equality_forensics \
+            --original-v565 original/v565/v565_original_three_GCM_weighted_confusion.json \
+            --original-v568-diagnostic original/v568/v568_full_84row_direct_vs_reconstructed_differences.csv \
+            --awi-export-root original/AWI \
+            --output-dir results/v599_original_AWI_P95_ties
+      - name: Require 25 original strict AWI row matches, three one-ULP-explained source differences, no counterfeit pass
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import csv,json
+          root=Path('results/v599_original_AWI_P95_ties')
+          m=json.loads((root/'v599_AWI_P95_float32_tie_forensic_manifest_NOT_84row_PASS.json').read_text())
+          assert m['strict_AWI_original_replay_matched']==25
+          assert m['strict_AWI_original_replay_failed']==3
+          assert m['original_AWI_float32_exact_tie_grid_days']==6
+          assert m['original_AWI_seed_cases_with_score_affecting_ties']==3
+          assert m['all_28_AWI_match_when_only_exact_float32_P95_ties_promoted_one_ULP'] is True
+          assert m['underlying_actual_cause_proven'] is False
+          assert m['original_84row_STRICT_source_replay_verified'] is False
+          assert m['old_source_original_greater_than_policy_modified'] is False
+          assert m['future_SSP_forecast_trained_or_threshold_tuned'] is False
+          with (root/'v599_original_AWI_all_28_strict_vs_oneULP_tie_rows.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==28 and sum(r['strict_original_source_replayed']=='False' for r in rows)==3
+          print('PASS original strict source forensic mismatch EXPLAINED by 3 P95 equality boundaries, STRICT gate still FAIL')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v599-original-AWI-3-P95-float32-equality-tie-FORENSIC-ONLY-NOT-STRICT-84row-PASS
+          path: results/v599_original_AWI_P95_ties/
+          retention-days: 60
+          if-no-files-found: error

@@ -1,0 +1,115 @@
+name: E1 v5.95 real three-GCM Historical fixed-P95 event-margin audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/diagnose_cmip6_v595_three_gcm_fixed_p95_margins.py'
+      - 'tests/test_cmip6_v595_three_gcm_fixed_p95_margins.py'
+      - '.github/workflows/e1-cmip6-v595-three-gcm-fixed-p95-margins.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-frozen-event-margin-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Unit-test exact threshold, native 3-day event qualification and partition
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v595_three_gcm_fixed_p95_margins.py
+      - name: Restore original AWI source-authenticated 1970s holdout
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v588-AWI-real-1960s-fit-1970s-independent-Historical-hot-events-NOT-future-SSP
+          run-id: 47594666188
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/awi
+      - name: Restore original BCC source-authenticated 1970s holdout
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v585-BCC-real-1960s-fit-1970s-independent-Historical-heat-events-NOT-future-SSP
+          run-id: 47555746233
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/bcc
+      - name: Restore original CAMS source-authenticated 1970s holdout
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v590-CAMS-real-1960s-fit-1970s-holdout-bias-heat-events-NOT-future-SSP
+          run-id: 47594707235
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/cams
+      - name: Restore SHA-pinned original AWI five-day forecasts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v587-AWI-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          run-id: 47588749423
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/awi
+      - name: Restore SHA-pinned original BCC five-day forecasts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v584-BCC-real-Historical-20years-frozen-FNO4x-lead5-NOT-calibrated
+          run-id: 47555274435
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/bcc
+      - name: Restore SHA-pinned original CAMS five-day forecasts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v589-CAMS-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          run-id: 47592209944
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/cams
+      - name: Restore original SHA-audited v5.92 yearwise event counts
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v592-three-GCM-real-Historical-1970s-10year-paired-bootstrap-NOT-prospective
+          run-id: 47604077600
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v592
+      - name: Partition fixed Historical-P95 event flags by observed Kelvin margin
+        run: |
+          python -m scripts.diagnose_cmip6_v595_three_gcm_fixed_p95_margins \
+            --source-root original \
+            --forecast-root frozen \
+            --annual-file original/v592/v592_original_1970s_yearwise_frozen_forecast_contingency.csv \
+            --annual-manifest original/v592/v592_three_GCM_paired_year_exploratory_manifest.json \
+            --output-dir results/v595_fixed_P95
+      - name: Require 168 source-matched margin bins and 1680 year-bin confusion rows
+        run: |
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          root=Path('results/v595_fixed_P95')
+          m=json.loads((root/'v595_three_GCM_fixed_P95_margin_audit_manifest.json').read_text())
+          assert m['GCM_count']==3 and m['binned_model_rows']==168
+          assert m['binned_original_year_rows']==1680
+          assert m['source_year_TP_FP_FN_TN_replayed_exactly'] is True
+          assert m['truth_margin_binning_not_predicted_margin_binning'] is True
+          assert m['holdout_threshold_selected'] is False
+          assert m['SSP_targets_read'] is False
+          with (root/'v595_168_native_margin_model_band_records.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==168
+          assert all(r['original_P95_threshold_modified']=='False' for r in rows)
+          assert all(r['validation_1970s_threshold_optimized']=='False' for r in rows)
+          for gcm in ('AWI','BCC','CAMS'):
+              for model in ('Persistence','FNO 4x original','FNO 4x fit-only scalar offset'):
+                  ss=('',) if model=='Persistence' else ('11','22','33')
+                  for seed in ss:
+                      part=[r for r in rows if (r['GCM'],r['model'],r['seed'])==(gcm,model,seed)]
+                      assert len(part)==8
+                      assert abs(sum(float(r['bin_fraction_of_all_weighted_days']) for r in part)-1)<1e-9
+          print('PASS fixed native P95 margins for all 3 GCMs x 7 original seed paths x 10 summers')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v595-three-real-GCM-fixed-original-Historical-P95-event-margin-diagnostic-NOT-tuned
+          path: results/v595_fixed_P95/
+          retention-days: 60
+          if-no-files-found: error

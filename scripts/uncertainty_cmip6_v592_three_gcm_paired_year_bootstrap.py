@@ -51,21 +51,6 @@ def native_year_counts(pred,truth,p95,months,lat):
     sse=float(np.sum((pred.astype(np.float64)-truth.astype(np.float64))**2))
     return np.array([sse,tp,fp,fn,tn],dtype=np.float64)
 
-def summary(counts):
-    """Aggregate fixed 10-year matched prediction error and weighted event counts."""
-    a=np.asarray(counts,dtype=np.float64)
-    if a.ndim!=2 or a.shape[1]!=5:
-        raise ValueError("Expected year x [SSE TP FP FN TN]")
-    sse,tp,fp,fn,tn=a.sum(axis=0)
-    if tp+fn<=0 or fp+tn<=0 or tp+fp+fn<=0:
-        raise ValueError("Undefined rare event denominator: no fabricated score")
-    return {
-        "rmse_K":float(np.sqrt(sse/(len(a)*87*a.shape[-1]*0+1))),  # replaced below by cell count
-        "event_recall":float(tp/(tp+fn)),
-        "event_FPR":float(fp/(fp+tn)),
-        "event_CSI":float(tp/(tp+fp+fn)),
-    }
-
 def metrics_for_years(counts,indices,cells):
     x=np.asarray(counts)[indices].sum(axis=0)
     sse,tp,fp,fn,tn=x

@@ -138,10 +138,8 @@ def run(source_root,forecast_root,annual_file,annual_manifest,output_dir):
                     "TP":float(tp),"FP":float(fp),"FN":float(fn),"TN":float(tn),
                     "qualified_event_recall_given_true_margin":float(tp/(tp+fn)) if tp+fn>0 else "",
                     "false_positive_rate_given_true_margin":float(fp/(fp+tn)) if fp+tn>0 else "",
-                    "bin_fraction_of_all_weighted_days":float((tp+fp+fn+tn)/
-                            sum((v["event_TP"] and float(v["event_TP"])+float(v["event_FP"])+
-                                 float(v["event_FN"])+float(v["event_TN"]))
-                                for k,v in index.items() if k[0]==gcm and k[1]==model and k[2]==seed)),
+                    "bin_fraction_of_all_weighted_days":float(
+                        (tp+fp+fn+tn)/np.sum(band_sum)),
                     "original_P95_threshold_modified":False,
                     "validation_1970s_threshold_optimized":False,
                 })

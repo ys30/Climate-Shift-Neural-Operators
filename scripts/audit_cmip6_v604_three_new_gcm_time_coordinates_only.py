@@ -73,8 +73,14 @@ def decode_time(zmeta,store,loader=fetch_time_chunk):
         decoded=codec.decode(b) if codec is not None else b
         arr=np.frombuffer(decoded,dtype=dtype)
         expected=min(chk[0],shp[0]-idx*chk[0])
-        if arr.size!=expected:
+        # Zarr v2 last chunks may serialize their full declared chunk length
+        # even if the logical final array has fewer valid coordinates.
+        # Trim ONLY declared right-edge padding, never other chunks.
+        if not (arr.size==expected or
+                (idx==(shp[0]+chk[0]-1)//chk[0]-1 and
+                 expected<chk[0] and arr.size==chk[0])):
             raise ValueError("Native original Zarr time chunk size inconsistent")
+        arr=arr[:expected]
         if not np.isfinite(arr).all():
             raise ValueError("Nonfinite native time coordinates")
         parts.append(arr)

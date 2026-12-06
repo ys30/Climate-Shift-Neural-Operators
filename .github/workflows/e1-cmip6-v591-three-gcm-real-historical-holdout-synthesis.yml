@@ -1,0 +1,76 @@
+name: E1 v5.91 actual AWI BCC CAMS Historical holdout provenance synthesis
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/synthesize_cmip6_v591_three_gcm_real_historical_holdouts.py'
+      - 'tests/test_cmip6_v591_three_gcm_real_historical_holdouts.py'
+      - '.github/workflows/e1-cmip6-v591-three-gcm-real-historical-holdout-synthesis.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-pinned-three-gcm-synthesis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pure source audit test dependency
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v591_three_gcm_real_historical_holdouts.py
+      - name: Restore original AWI 1970s real Historical fit-only evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v588-AWI-real-1960s-fit-1970s-independent-Historical-hot-events-NOT-future-SSP
+          run-id: 47594666188
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/awi
+      - name: Restore original BCC 1970s real Historical fit-only evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v585-BCC-real-1960s-fit-1970s-independent-Historical-heat-events-NOT-future-SSP
+          run-id: 47555746233
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/bcc
+      - name: Restore original CAMS 1970s real Historical fit-only evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v590-CAMS-real-1960s-fit-1970s-holdout-bias-heat-events-NOT-future-SSP
+          run-id: 47594707235
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/cams
+      - name: Enforce all 3 original source provenance and join only comparable metrics
+        run: |
+          python -m scripts.synthesize_cmip6_v591_three_gcm_real_historical_holdouts \
+            --source-root original \
+            --output-dir results/v591_three_gcm
+      - name: Verify 9 expected methods with no pooling or future-SSP significance claims
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import csv,json,hashlib
+          base=Path('results/v591_three_gcm')
+          m=json.loads((base/'v591_three_GCM_real_Historical_source_manifest.json').read_text())
+          assert m['GCM_count']==3 and m['GCMs']==['AWI','BCC','CAMS']
+          assert m['future_SSP_data_opened'] is False
+          assert m['posthoc_GCM_significance_claimed'] is False
+          assert m['independent_future_GCM_generalization_established'] is False
+          assert m['cross_version_original_84row_replay_fully_equivalent'] is False
+          with (base/'v591_1970s_three_GCM_9_methods.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==9 and {x['GCM'] for x in rows}=={'AWI','BCC','CAMS'}
+          for file,sha in m['source_files_sha256'].items():
+              assert hashlib.sha256((base/file).read_bytes()).hexdigest()==sha
+          print('PASS: 3 source-pinned actual Historical GCMs, 9 methods, no claimed future generalization')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v591-three-real-GCM-independent-1970s-Historical-holdout-source-pinned-NOT-future-SSP
+          path: results/v591_three_gcm/
+          retention-days: 60
+          if-no-files-found: error

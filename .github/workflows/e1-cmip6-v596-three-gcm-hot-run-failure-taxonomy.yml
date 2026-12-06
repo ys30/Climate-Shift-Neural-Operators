@@ -1,0 +1,106 @@
+name: E1 v5.96 three real GCM frozen Historical hot-run failure taxonomy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/diagnose_cmip6_v596_three_gcm_original_hot_run_failure_taxonomy.py'
+      - 'tests/test_cmip6_v596_three_gcm_original_hot_run_failure_taxonomy.py'
+      - '.github/workflows/e1-cmip6-v596-three-gcm-hot-run-failure-taxonomy.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sha-verified-real-hot-run-taxonomy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Regression test true-run categories and fixed halo semantics
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v596_three_gcm_original_hot_run_failure_taxonomy.py
+      - name: Restore original AWI 1960s-only correction and untouched 1970s evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v588-AWI-real-1960s-fit-1970s-independent-Historical-hot-events-NOT-future-SSP
+          run-id: 47594666188
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/awi
+      - name: Restore original BCC 1960s-only correction and untouched 1970s evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v585-BCC-real-1960s-fit-1970s-independent-Historical-heat-events-NOT-future-SSP
+          run-id: 47555746233
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/bcc
+      - name: Restore original CAMS 1960s-only correction and untouched 1970s evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v590-CAMS-real-1960s-fit-1970s-holdout-bias-heat-events-NOT-future-SSP
+          run-id: 47594707235
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/cams
+      - name: Restore exact original AWI frozen Historical FNO5day predictions
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v587-AWI-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          run-id: 47588749423
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/awi
+      - name: Restore exact original BCC frozen Historical FNO5day predictions
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v584-BCC-real-Historical-20years-frozen-FNO4x-lead5-NOT-calibrated
+          run-id: 47555274435
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/bcc
+      - name: Restore exact original CAMS frozen Historical FNO5day predictions
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v589-CAMS-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          run-id: 47592209944
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/cams
+      - name: Classify original true hot-run behavior with original immutable source
+        run: |
+          python -m scripts.diagnose_cmip6_v596_three_gcm_original_hot_run_failure_taxonomy \
+            --source-root original \
+            --forecast-root frozen \
+            --output-dir results/v596_original_run_diagnostics
+      - name: Verify all 3 GCM true-run partitions with no refit or future-target access
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import csv,json,math
+          root=Path('results/v596_original_run_diagnostics')
+          m=json.loads((root/'v596_original_hot_run_failure_taxonomy_manifest.json').read_text())
+          assert m['source_actual_GCM_count']==3
+          assert m['original_true_run_inventory_preserved'] is True
+          assert m['classification_exclusive'] is True
+          assert m['new_model_fitted'] is False
+          assert m['new_threshold_selected'] is False
+          assert m['future_SSP_data_opened'] is False
+          with (root/'v596_84_original_hot_run_failure_category_records.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          with (root/'v596_840_original_yearwise_hot_run_failure_records.csv').open() as f:
+              annual=list(csv.DictReader(f))
+          assert len(rows)==84 and len(annual)==840
+          for gcm in ('AWI','BCC','CAMS'):
+              for model in ('Persistence','FNO 4x original','FNO 4x fit-only scalar offset'):
+                  for seed in (('',) if model=='Persistence' else ('11','22','33')):
+                      group=[r for r in rows if (r['GCM'],r['model'],r['seed'])==(gcm,model,seed)]
+                      assert len(group)==4
+                      assert abs(sum(float(x['fraction_of_original_true_runs']) for x in group)-1)<1e-9
+                      assert all(math.isfinite(float(x['weighted_runs'])) for x in group)
+          print('PASS source-original fixed run taxonomy: 3 GCM, 7 paths/GCM, 4 classes, 10 summers')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v596-real-three-GCM-original-hot-run-failure-mechanisms-NOT-causal
+          path: results/v596_original_run_diagnostics/
+          retention-days: 60
+          if-no-files-found: error

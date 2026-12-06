@@ -1,0 +1,52 @@
+name: E1 v6.01 preflight genuinely new GCM and unexamined SSP candidate sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/preflight_cmip6_v601_new_ssp_source_access.py'
+      - 'tests/test_cmip6_v601_new_ssp_source_access.py'
+      - 'data/metadata/v601_new_SSP_untouched_source_candidates.json'
+      - '.github/workflows/e1-cmip6-v601-novel-ssp-source-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  metadata-only-novel-SSP-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test strict fresh GCM/source/year metadata gates
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v601_new_ssp_source_access.py
+      - name: Write explicit source readiness result without reading future temperatures
+        run: |
+          python -m scripts.preflight_cmip6_v601_new_ssp_source_access \
+            --candidate-file data/metadata/v601_new_SSP_untouched_source_candidates.json \
+            --output-dir results/v601_source_readiness
+      - name: Assert that source-unavailable cannot imply SSP forecast science success
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads((Path('results/v601_source_readiness')/
+             'v601_prospective_SSP_source_access_preflight_NOT_EVALUATION.json').read_text())
+          assert x['schema']=='v601_FUTURE_SSP_NOVEL_SOURCE_AND_YEAR_METADATA_PREFLIGHT_ONLY'
+          assert x['status']=='BLOCKED_NO_NEW_UNINSPECTED_PAIRED_SSP_SOURCE'
+          assert x['candidate_records']==0
+          assert x['prospective_SSP_test_executed'] is False
+          assert x['prospective_SSP_skill_established'] is False
+          assert x['source_data_SHA256_actually_verified'] is False
+          assert x['native_2060s_target_bytes_opened'] is False
+          print('PASS: prospective SSP data gate correctly BLOCKED; no new forecast scientific result asserted')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v601-NO-NEW-UNEXAMINED-SSP-SOURCE-BLOCKED-NOT-FORECAST-EVIDENCE
+          path: results/v601_source_readiness/
+          retention-days: 60
+          if-no-files-found: error

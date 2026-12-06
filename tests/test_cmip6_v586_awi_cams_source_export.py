@@ -9,8 +9,8 @@ from scripts.audit_cmip6_v582_independent_historical_daily_windows import native
 
 def fixture(gcm):
     model = {"AWI": "AWI-CM-1-1-MR", "CAMS": "CAMS-CSM1-0"}[gcm]
-    url = f"gs://cmip6/CMIP6/Fake/{model}/historical/r1i1p1f1/gn/day/tas/zarr"
     member = "r2i1p1f1" if gcm == "CAMS" else "r1i1p1f1"
+    url = f"gs://cmip6/CMIP6/Fake/{model}/historical/{member}/gn/day/tas/zarr"
     manifest = {
         "catalog_sha256": "a" * 64,
         "selected_candidates": [{

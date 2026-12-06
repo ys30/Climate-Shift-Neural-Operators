@@ -33,7 +33,7 @@ jobs:
       - name: Fit only original AWI 1960s source and apply fixed bias once to 1970s
         run: |
           python -m scripts.evaluate_cmip6_v588_awi_holdout_bias_correction \
-            --source-dir actual/v587/v587_awi \
+            --source-dir actual/v587 \
             --output-dir output/v588_awi_historical_holdout
       - name: Gate original source digest and untouched validation conclusions
         run: |

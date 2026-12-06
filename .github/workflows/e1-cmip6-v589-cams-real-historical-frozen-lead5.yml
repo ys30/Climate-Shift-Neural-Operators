@@ -1,0 +1,94 @@
+name: E1 v5.89 CAMS real Historical original frozen FNO4x five-day forecasts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_cmip6_v589_cams_real_historical_frozen_fno_lead5.py'
+      - 'tests/test_cmip6_v589_cams_real_historical_frozen_fno_lead5.py'
+      - '.github/workflows/e1-cmip6-v589-cams-real-historical-frozen-lead5.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-frozen-cams-real-historical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original CAMS Historical frozen model dependencies
+        run: python -m pip install -e '.[test,torch,era5]' cftime
+      - name: Verify native Gregorian real 5-day origin target alignment
+        run: python -m pytest -q tests/test_cmip6_v589_cams_real_historical_frozen_fno_lead5.py
+      - name: Restore exact original Historical-only CAMS training data
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v516-cams-native-historical-only-training-data
+          run-id: 45900398047
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: data/processed
+      - name: Restore CAMS frozen original Historical 1x FNO and UNet source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v517-cams-historical-frozen-weight-0
+          run-id: 45902275281
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_0
+      - name: Restore CAMS frozen original Historical 2x FNO and UNet source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v517-cams-historical-frozen-weight-1
+          run-id: 45902275281
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_1
+      - name: Restore CAMS frozen original Historical 4x FNO and UNet source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v517-cams-historical-frozen-weight-3
+          run-id: 45902275281
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/weight_3
+      - name: Restore independently verified real CAMS 1960-79 complete source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v586-CAMS-real-1960-1979-native-Historical-source-only-NOT-trained
+          run-id: 47588849744
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source/actual
+      - name: Validate source-only original CAMS frozen models before independent predictions
+        run: |
+          python -m scripts.run_cmip6_v589_cams_real_historical_frozen_fno_lead5 \
+            --historical data/processed/e1_cmip6_v516_cams_historical.npz \
+            --metadata data/processed/e1_cmip6_v516_cams_historical.json \
+            --checkpoint-dir frozen \
+            --source-dir source/actual \
+            --output-dir results/v589_cams
+      - name: Verify real CAMS source, original 18 checkpoint inventory and independent fit/holdout windows
+        run: |
+          python - <<'PY'
+          import json,hashlib,numpy as np
+          from pathlib import Path
+          base=Path('results/v589_cams')
+          m=json.loads((base/'v589_CAMS_real_Historical_frozen_forecast_manifest.json').read_text())
+          assert m['GCM']=='CAMS' and m['original_checkpoint_model_count']==18
+          assert m['lead_days']==5 and m['target_days_per_year']==87
+          assert m['SSP_data_opened'] is False and m['correction_fitted'] is False
+          assert m['teacher_forcing_after_origin'] is False
+          for role in ('correction_fit','untouched_validation'):
+              p=base/f'v589_CAMS_{role}_original_frozen_lead5_daily_predictions.npz'
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==m['prediction_archive_sha256_by_role'][role]
+              with np.load(p,allow_pickle=False) as z:
+                  assert z['reference_TAS_K'].shape==(10,87,23,23)
+                  assert z['historical_train_only_monthly_P95_K'].shape==(12,23,23)
+                  assert all(z[f'fno4_seed_{seed}_TAS_K'].shape==(10,87,23,23) for seed in (11,22,33))
+          print('PASS CAMS r2 original 18-checkpoint verified real 1960s/1970s historical FNO4x lead5, not corrected')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v589-CAMS-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          path: results/v589_cams/
+          retention-days: 60
+          if-no-files-found: error

@@ -69,3 +69,12 @@ AWI actual original-source full daily Historical export [#47571036047](https://g
 - **AWI independent 1960s scalar-bias fitting / untouched 1970s heat-event evaluation submitted:** [v5.88 workflow #47592137521](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47592137521), pending verification at protocol update.
 - **CAMS original frozen FNO4× real Historical five-day forecast submitted:** [v5.89 workflow #47592209944](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47592209944), pending verification at protocol update.
 - Keep the old exact original cross-version 84-row replay **FAILED at 81/84**. No future SSP test claims from these backward-in-Historical validations.
+
+
+## v5.91–v5.92 post-forecast phase (2026-12-05)
+
+- All three independently run original 1970s Historical evaluation workflows succeeded: AWI [#47594666188](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47594666188), BCC [#47555746233](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47555746233), CAMS [#47594707235](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47594707235).
+- Unified original 3-GCM nine-method source-provenance synthesis **SUCCEEDED** in [v5.91 run #47596210982](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47596210982). This is *descriptive*, not a population-level statistical test.
+- v5.92 adds **original tensor-based replication of each archived 1970s metric** and conditional **paired 10-year, within-GCM bootstrap** of RMSE and duration-qualified-event Recall/FPR/CSI, using 2,000 fixed-RNG resamples. New job [#47598406483](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47598406483) was queued at submission; its validity depends on source replay and CI success.
+- Bootstrap resamples **whole summers** instead of daily pixels or correlated 5-day target windows. It holds all original seed models and the 1960s fitted scalar corrections fixed. Any percentile intervals are **exploratory for the selected three native GCM members**, not evidence of a randomly sampled GCM population or independent future-SSP skill.
+- Original cross-version exact 84-row replay remains **81/84**. Neither a complete exact replay nor causal attribution is established.

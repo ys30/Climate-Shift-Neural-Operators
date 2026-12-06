@@ -177,6 +177,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     for flag in ("historical", "checkpoint-dir", "source-dir", "output-dir"):
         p.add_argument("--" + flag, required=True)
+    p.add_argument("--metadata", required=True)
     a = p.parse_args()
     result = run(a.historical, a.metadata, a.checkpoint_dir, a.source_dir, a.output_dir)
     print(json.dumps({

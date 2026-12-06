@@ -63,6 +63,9 @@ def metrics_for_years(counts,indices,cells):
 
 def original_counts(gcm,folder,source_root):
     file,manifest_file,hash_key,nlat,nlon=ARCHIVES[gcm]
+    # Original v5.84 BCC artifact preserves its v584_bcc/ directory; v5.87/v5.89 are flat.
+    if gcm == "BCC":
+        folder = folder / "v584_bcc"
     path=folder/file
     archive_manifest=json.loads((folder/manifest_file).read_text())
     if sha(path)!=archive_manifest[hash_key]["untouched_validation"]:

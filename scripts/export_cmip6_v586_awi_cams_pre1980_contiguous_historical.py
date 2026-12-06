@@ -40,6 +40,7 @@ def source_identity(gcm: str, manifest: dict, previous: dict) -> tuple[str, str]
     if (not isinstance(catalog_sha, str) or len(catalog_sha) != 64
         or not src.startswith("gs://cmip6/")
         or f"/{MODELS[gcm]}/" not in src
+        or f"/{MEMBERS[gcm]}/" not in src
         or "/historical/" not in src or "/day/tas/" not in src):
         raise ValueError("Unverified original Historical TAS store or catalog")
     if gcm == "AWI":

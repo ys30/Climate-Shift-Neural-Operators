@@ -22,7 +22,7 @@ def source_gates(source: Path, frozen, output: Path):
         (source / "CAMS_v586_actual_Historical_source_manifest.json").read_text()
     )
     if (manifest.get("status") !=
-        "v586_REAL_CAMS_CAMS_HISTORICAL_FULL_DAILY_SOURCE_ONLY"
+        "v586_REAL_AWI_CAMS_HISTORICAL_FULL_DAILY_SOURCE_ONLY"
         or manifest.get("GCM") != "CAMS"
         or manifest.get("calendar") != "gregorian"
         or manifest.get("native_grid_shape") != list(SHAPE)

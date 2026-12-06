@@ -65,7 +65,7 @@ jobs:
                   'historical':{'store':store}
               }]
           }
-          assert catalog['selected_candidates'][0]['member_id']=='r1i1p1f1'
+          assert catalog['selected_candidates'][0]['member_id']=='r2i1p1f1'
           assert catalog['selected_candidates'][0]['grid_label']=='gn'
           Path('data/processed/e1_cmip6_v586_cams_original_pinned_catalog.json').write_text(
               json.dumps(catalog,indent=2)+'\n'

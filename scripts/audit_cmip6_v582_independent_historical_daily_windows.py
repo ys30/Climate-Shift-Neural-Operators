@@ -21,6 +21,7 @@ CALIBRATION=(1960,1969)
 HOLDOUT=(1970,1979)
 FORBIDDEN_YEARS=tuple(range(1980,2015))
 CALENDARS={"AWI":"proleptic_gregorian","BCC":"noleap","CAMS":"gregorian"}
+MEMBERS={"AWI":"r1i1p1f1","BCC":"r1i1p1f1","CAMS":"r2i1p1f1"}
 
 def sha256(path):
     h=hashlib.sha256()
@@ -52,7 +53,7 @@ def verify(gcm,calibration_file,holdout_file,source_metadata_file,out):
         raise ValueError("Source identity/experiment mismatch: no SSP data permitted")
     if metadata.get("native_calendar")!=CALENDARS[gcm]:
         raise ValueError("Source native calendar mismatch")
-    if metadata.get("source_member_id")!="r1i1p1f1" or metadata.get("grid_label")!="gn":
+    if metadata.get("source_member_id")!=MEMBERS[gcm] or metadata.get("grid_label")!="gn":
         raise ValueError("Unexpected native GCM member/grid")
     # Source store identity must be tied to an immutable catalog and never
     # replaced by an arbitrarily named local file.

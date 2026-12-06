@@ -1,0 +1,51 @@
+name: E1 v6.02 public CMIP6 catalog discovery metadata only new paired SSP sources
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/discover_cmip6_v602_public_catalog_new_native_day_tas.py'
+      - 'tests/test_cmip6_v602_public_catalog_metadata_only.py'
+      - '.github/workflows/e1-cmip6-v602-public-catalog-new-gcm-discovery.yml'
+permissions:
+  contents: read
+jobs:
+  public-catalog-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test exact new-source member/grid matching and no future-target access
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v602_public_catalog_metadata_only.py
+      - name: Read public Pangeo CSV catalog ONLY, never Zarr future target arrays
+        run: |
+          python -m scripts.discover_cmip6_v602_public_catalog_new_native_day_tas \
+            --max-items 20 \
+            --output-dir results/v602_catalog_only
+      - name: Enforce no new SSP validation claim and archived catalog hash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path=Path('results/v602_catalog_only/v602_new_GCM_day_tas_both_SSP_CATALOG_CANDIDATES_NOT_VERIFIED.json')
+          m=json.loads(path.read_text())
+          assert m['status']=='v602_PUBLIC_CATALOG_METADATA_ONLY_CANDIDATE_DISCOVERY_NO_TEMPERATURE_READ'
+          assert len(m['catalog_csv_sha256'])==64
+          assert m['future_target_Zarr_or_binary_data_opened'] is False
+          assert m['future_target_values_read'] is False
+          assert m['new_GCM_prospective_validation_completed'] is False
+          assert m['candidate_source_sha256_verified'] is False
+          assert all(r['candidate_is_forecast_evidence'] is False for r in m['candidates'])
+          print('PASS only catalog metadata, no prospective SSP predictive science')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v602-public-Pangeo-new-GCM-paired-day-tas-CATALOG-CANDIDATES-ONLY
+          path: results/v602_catalog_only/
+          retention-days: 60
+          if-no-files-found: error

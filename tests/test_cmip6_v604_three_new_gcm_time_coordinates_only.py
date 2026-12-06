@@ -52,3 +52,27 @@ def test_wrong_coord_unit_rejected():
     with pytest.raises(ValueError,match="one native day"):
         decode_time(metadata(3650,units="hours since 2055-01-01"),zstore(),
                     loader=lambda url:vals.tobytes())
+
+
+def test_padded_final_zarr_time_chunk_trimmed_without_extra_dates():
+    # 3650 logical calendar days split into two physical Zarr chunks
+    # (1826 + a full 1826 element tail with two padding slots).
+    vals=np.arange(1825,1825+3650,dtype="<i8")
+    first=vals[:1826].tobytes()
+    final=np.concatenate((vals[1826:],np.array([0,0],dtype="<i8"))).tobytes()
+    z=metadata(3650)
+    z["time/.zarray"]["chunks"]=[1826]
+    result=decode_time(z,zstore(),loader=lambda url:(
+        first if url.endswith("/time/0") else final))
+    assert result["first_date"]=="2060-01-01"
+    assert result["last_date"]=="2069-12-31"
+    assert result["all_2060s_calendar_years_full"] is True
+
+def test_nonfinal_time_chunk_short_is_still_rejected():
+    vals=np.arange(1825,1825+3650,dtype="<i8")
+    z=metadata(3650)
+    z["time/.zarray"]["chunks"]=[1826]
+    with pytest.raises(ValueError,match="chunk size"):
+        decode_time(z,zstore(),loader=lambda url:(
+            vals[:1825].tobytes() if url.endswith("/time/0") else
+            vals[1826:].tobytes()))

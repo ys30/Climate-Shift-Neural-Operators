@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/e1-cmip6-v586-cams-real-historical-source.yml'
+      - 'tests/test_cmip6_v582_independent_historical_daily_windows.py'
+      - 'tests/test_cmip6_v586_awi_cams_source_export.py'
+      - 'scripts/audit_cmip6_v582_independent_historical_daily_windows.py'
+      - 'scripts/export_cmip6_v586_awi_cams_pre1980_contiguous_historical.py'
 permissions:
   contents: read
   actions: read

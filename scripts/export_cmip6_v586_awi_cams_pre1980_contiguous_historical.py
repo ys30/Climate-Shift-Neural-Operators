@@ -17,7 +17,8 @@ from scripts.audit_cmip6_v582_independent_historical_daily_windows import (
 )
 
 MODELS = {"AWI": "AWI-CM-1-1-MR", "CAMS": "CAMS-CSM1-0"}
-MEMBER, GRID = "r1i1p1f1", "gn"
+MEMBERS = {"AWI": "r1i1p1f1", "CAMS": "r2i1p1f1"}
+GRID = "gn"
 WINDOWS = (
     ("correction_fit", 1960, 1969),
     ("untouched_validation", 1970, 1979),
@@ -30,7 +31,7 @@ def source_identity(gcm: str, manifest: dict, previous: dict) -> tuple[str, str]
     candidates = [
         item for item in manifest.get("selected_candidates", [])
         if (item.get("source_id"), item.get("member_id"), item.get("grid_label"))
-        == (MODELS[gcm], MEMBER, GRID)
+        == (MODELS[gcm], MEMBERS[gcm], GRID)
     ]
     if len(candidates) != 1:
         raise ValueError("Exactly one original member-grid source required")
@@ -47,7 +48,7 @@ def source_identity(gcm: str, manifest: dict, previous: dict) -> tuple[str, str]
             or previous.get("source") != src
             or previous.get("source_catalog_sha256") != catalog_sha
             or previous.get("model") != MODELS[gcm]
-            or previous.get("member") != MEMBER
+            or previous.get("member") != MEMBERS[gcm]
             or previous.get("grid") != GRID
             or previous.get("region_grid_shape") != [26, 27]
             or previous.get("train_years") != [1980, 2004]
@@ -60,7 +61,7 @@ def source_identity(gcm: str, manifest: dict, previous: dict) -> tuple[str, str]
             or previous.get("source_store") != src
             or previous.get("catalog_sha256") != catalog_sha
             or previous.get("source_id") != MODELS[gcm]
-            or previous.get("member_id") != MEMBER
+            or previous.get("member_id") != MEMBERS[gcm]
             or previous.get("grid_label") != GRID
             or previous.get("train_years") != [1980, 2004]
             or previous.get("validation_years") != [2005, 2014]
@@ -150,7 +151,7 @@ def export(gcm: str, manifest_path: str, previous_path: str, output_dir: str):
                             "file": path.name, "sha256": sha256(path)})
         metadata = {
             "GCM": gcm, "experiment": "historical",
-            "native_calendar": calendar, "source_member_id": MEMBER,
+            "native_calendar": calendar, "source_member_id": MEMBERS[gcm],
             "grid_label": GRID, "source_catalog_sha256": catalog_sha,
             "source_store": src, "source_store_contains_only_historical_TAS": True,
             "native_grid_shape": shape, "native_latitudes": lat.tolist(),

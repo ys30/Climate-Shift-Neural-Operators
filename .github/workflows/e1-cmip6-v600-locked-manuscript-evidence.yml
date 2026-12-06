@@ -1,0 +1,81 @@
+name: E1 v6.00 source-locked retrospective manuscript evidence synthesis
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/synthesize_cmip6_v600_locked_manuscript_evidence.py'
+      - 'tests/test_cmip6_v600_locked_manuscript_evidence.py'
+      - '.github/workflows/e1-cmip6-v600-locked-manuscript-evidence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-locked-original-cohort-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fail-closed provenance and scientific scope regression
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v600_locked_manuscript_evidence.py
+      - name: Restore original verified v5.92 real Historical yearwise scores
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v592-three-GCM-real-Historical-1970s-10year-paired-bootstrap-NOT-prospective
+          run-id: 47604077600
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v592
+      - name: Restore original verified v5.94 corrected vs uncorrected FNO source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v594-real-three-GCM-1960s-bias-incremental-1970s-contrasts-NOT-prospective
+          run-id: 47606634224
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v594
+      - name: Restore original verified v5.96 actual three-GCM hot runs
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v596-real-three-GCM-original-hot-run-failure-mechanisms-NOT-causal
+          run-id: 47609665698
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v596
+      - name: Restore original v5.99 AWI numerical forensic (NOT strict SSP replay PASS)
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v599-original-AWI-3-P95-float32-equality-tie-FORENSIC-ONLY-NOT-STRICT-84row-PASS
+          run-id: 47675645719
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v599
+      - name: Source-pin 1970s and old SSP forensic manuscript evidence
+        run: |
+          python -m scripts.synthesize_cmip6_v600_locked_manuscript_evidence \
+            --source-root original \
+            --output-dir results/v600_locked_evidence
+      - name: Explicitly block false SSP future-skill and 84-row equivalence claims
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('results/v600_locked_evidence')
+          m=json.loads((p/'v600_source_locked_manuscript_evidence_manifest.json').read_text())
+          assert m['same_original_Historical_1970s_cohort_v592_to_v594_sha_verified'] is True
+          assert m['legacy_original_strict_84row_replay_verified'] is False
+          assert (m['old_SSP_strict_84row_matched'],m['old_SSP_strict_84row_failed'])==(81,3)
+          assert m['future_SSP_predictive_generalization_claimed'] is False
+          assert m['population_statistical_significance_claimed'] is False
+          with (p/'v600_12_source_locked_scientific_metric_contrasts.csv').open() as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==12 and {r['GCM'] for r in rows}=={'AWI','BCC','CAMS'}
+          print('PASS: original 3-GCM Historical evidence and unresolved old SSP source discrepancies kept separate')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v600-original-three-GCM-Historical-source-locked-manuscript-evidence-NOT-SSP-proof
+          path: results/v600_locked_evidence/
+          retention-days: 60
+          if-no-files-found: error

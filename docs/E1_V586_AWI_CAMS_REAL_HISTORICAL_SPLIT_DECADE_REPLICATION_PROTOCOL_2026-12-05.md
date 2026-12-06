@@ -59,3 +59,13 @@ Mean RMSE and event Recall are not interchangeable. Lower FPR / higher CSI can c
 ## v5.86 real CI correction (2026-12-05)
 
 AWI actual original-source full daily Historical export [#47571036047](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47571036047) **SUCCEEDED**. CAMS first real export workflow [#47571050603](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47571050603) **FAILED during an incorrect `noleap` assertion after the actual v5.16 CAMS source reconstruction succeeded**. The v5.16 execution log directly established `native_calendar: gregorian` and a 23×23 grid. The CAMS source-contract, synthetic tests, and actual source workflow were corrected to a native Gregorian leap-year calendar; new runs require independent verification before claiming successful CAMS full export. Neither AWI nor CAMS five-day FNO calibration has been run at this point.
+
+
+## Verified follow-on CI and active original-frozen tests (December 5, 2026)
+
+- **AWI actual full Historical native export SUCCESS**, source [v5.86 workflow #47571036047](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47571036047).
+- **CAMS actual full Historical native export SUCCESS**, source [v5.86 workflow #47588849744](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47588849744). The CAMS original source uses **r2i1p1f1, gn, gregorian**; earlier assumptions of r1/noleap were incorrect and the previous failed jobs must not be treated as valid source outputs.
+- **AWI original 18-checkpoint verified FNO4× 5-day real Historical predictions SUCCESS**, [v5.87 workflow #47588749423](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47588749423). Not a fitted correction or validated performance claim.
+- **AWI independent 1960s scalar-bias fitting / untouched 1970s heat-event evaluation submitted:** [v5.88 workflow #47592137521](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47592137521), pending verification at protocol update.
+- **CAMS original frozen FNO4× real Historical five-day forecast submitted:** [v5.89 workflow #47592209944](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47592209944), pending verification at protocol update.
+- Keep the old exact original cross-version 84-row replay **FAILED at 81/84**. No future SSP test claims from these backward-in-Historical validations.

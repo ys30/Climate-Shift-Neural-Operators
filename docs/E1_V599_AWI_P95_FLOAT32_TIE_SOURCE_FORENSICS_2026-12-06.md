@@ -1,6 +1,6 @@
 # E1 v5.99 — AWI legacy 84-row source-replay floating-point boundary forensics
 
-**Status:** reproducible original-source numerical mechanism established locally using pinned original v5.46/v5.65/v5.68 data. Full v5.99 Actions source-replay gate [#47674988531](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47674988531) was **QUEUED** when this report was submitted. Until that job succeeds, its final source-audit CI verification remains pending.
+**Status:** original-source numerical boundary sensitivity reproduced in the pinned real GitHub Actions CI **SUCCESS [#47675645719](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47675645719)** (the initial run #47674988531 failed a nonfinite-input unit-test exception-message order and was corrected without changing scoring logic). Successful artifact ID **15998284827**, named `e1-v599-original-AWI-3-P95-float32-equality-tie-FORENSIC-ONLY-NOT-STRICT-84row-PASS`. **The old strict 84-row replay remains 81/84, NOT 84/84.**
 
 ## Distinguish strict original result from diagnostic counterfactual
 
@@ -47,7 +47,7 @@ The remaining plausible source explanation is that the older original scoring an
 
 - Forensic implementation: `scripts/audit_cmip6_v599_awi_float32_p95_equality_forensics.py`.
 - Unit tests: `tests/test_cmip6_v599_awi_float32_p95_equality_forensics.py`.
-- Original pinned 28-row v5.99 CI [#47674988531](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47674988531).
+- Original pinned 28-row v5.99 CI [successful #47675645719](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47675645719).
 - Exact original exporter: [#46744098211](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/46744098211).
 - Pending source-policy research: compare archived model float32 rounding with reproducible pre-cast higher-precision model output from the same frozen checkpoints, without using SSP targets to modify original model selection or scoring.
 

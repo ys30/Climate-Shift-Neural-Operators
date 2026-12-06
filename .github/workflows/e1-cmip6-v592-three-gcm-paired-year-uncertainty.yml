@@ -1,0 +1,102 @@
+name: E1 v5.92 real three-GCM paired-year 1970s exploratory uncertainty
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/uncertainty_cmip6_v592_three_gcm_paired_year_bootstrap.py'
+      - 'tests/test_cmip6_v592_three_gcm_paired_year_bootstrap.py'
+      - '.github/workflows/e1-cmip6-v592-three-gcm-paired-year-uncertainty.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-1970s-paired-year-uncertainty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install no-torch postprocessing and source metric replay tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v592_three_gcm_paired_year_bootstrap.py
+      - name: Restore independently verified original AWI 1960s-fit 1970s evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v588-AWI-real-1960s-fit-1970s-independent-Historical-hot-events-NOT-future-SSP
+          run-id: 47594666188
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/awi
+      - name: Restore independently verified original BCC 1960s-fit 1970s evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v585-BCC-real-1960s-fit-1970s-independent-Historical-heat-events-NOT-future-SSP
+          run-id: 47555746233
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/bcc
+      - name: Restore independently verified original CAMS 1960s-fit 1970s evaluation
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v590-CAMS-real-1960s-fit-1970s-holdout-bias-heat-events-NOT-future-SSP
+          run-id: 47594707235
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/cams
+      - name: Restore original AWI 1970s frozen five-day native daily prediction tensors
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v587-AWI-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          run-id: 47588749423
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/awi
+      - name: Restore original BCC 1970s frozen five-day native daily prediction tensors
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v584-BCC-real-Historical-20years-frozen-FNO4x-lead5-NOT-calibrated
+          run-id: 47555274435
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/bcc
+      - name: Restore original CAMS 1970s frozen five-day native daily prediction tensors
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v589-CAMS-real-1960s-fit-1970s-holdout-original-frozen-lead5-forecast-NOT-corrected
+          run-id: 47592209944
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: frozen/cams
+      - name: Audit original full prediction SHA and reproduce all 1970s score numerators
+        run: |
+          python -m scripts.uncertainty_cmip6_v592_three_gcm_paired_year_bootstrap \
+            --source-root original \
+            --forecast-root frozen \
+            --output-dir results/v592_uncertainty \
+            --bootstrap-iterations 2000
+      - name: Ensure 24 paired-year contrasts, 70 disjoint source-year method records, no population inference
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,csv
+          root=Path('results/v592_uncertainty')
+          m=json.loads((root/'v592_three_GCM_paired_year_exploratory_manifest.json').read_text())
+          assert m['GCM_count']==3 and m['bootstrap_iterations']==2000
+          assert m['future_SSP_targets_read'] is False
+          assert m['original_archived_aggregate_replayed_for_all_three_GCMs'] is True
+          assert m['independent_future_generalization_claimed'] is False
+          assert m['posthoc_population_statistical_significance_claimed'] is False
+          with (root/'v592_1970s_three_GCM_paired_year_24_contrasts.csv').open() as f:
+              contrasts=list(csv.DictReader(f))
+          assert len(contrasts)==24
+          assert {r['GCM'] for r in contrasts}=={'AWI','BCC','CAMS'}
+          assert all(r['significance_or_pvalue_claimed']=='False' for r in contrasts)
+          with (root/'v592_original_1970s_yearwise_frozen_forecast_contingency.csv').open() as f:
+              annual=list(csv.DictReader(f))
+          assert len(annual)==210 # 3 GCM × 7 original model-seed paths × 10 independent summers
+          print('PASS: original source replay and exploratory 10-year paired bootstrap without fake GCM inference')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v592-three-GCM-real-Historical-1970s-10year-paired-bootstrap-NOT-prospective
+          path: results/v592_uncertainty/
+          retention-days: 60
+          if-no-files-found: error

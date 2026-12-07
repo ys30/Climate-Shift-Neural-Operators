@@ -12,7 +12,7 @@ def test_native_jja_92_days_both_original_calendars():
             assert b-a==92
 
 def test_complete_93_day_original_fields_daily_persistence():
-    fields=np.stack([np.full((2,3),270+i,dtype=np.float32)
+    fields=np.stack([np.full((2,3),245+i,dtype=np.float32)
                      for i in range(93)])
     out=evaluate_summer(fields)
     assert out["daily_next_day_Persistence_pairs"]==92

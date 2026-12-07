@@ -84,7 +84,7 @@ def audit(v603,v604,v605,v606,v607,v608,v609,v610,
                 for name in ("JJA_Persistence_RMSE_K","JJA_Persistence_MAE_K"):
                     if abs(metrics[name]-old[name])>1e-10:
                         raise ValueError("v6.10 full original JJA metric did not source-replay")
-                if sources!=old["original_source_Historical_chunks"]:
+                if sources!=old["original_Historical_tas_source_chunks"]:
                     raise ValueError("Original v6.10 JJA source chunks changed")
             results.append({
                 "GCM":g,"member_id":src["member_id"],

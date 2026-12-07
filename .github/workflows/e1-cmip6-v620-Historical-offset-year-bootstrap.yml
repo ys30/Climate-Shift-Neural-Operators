@@ -1,0 +1,66 @@
+name: E1 v6.20 frozen Historical fixed offset event paired-year CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v620_frozen_offset_paired_year_uncertainty.py'
+      - 'tests/test_cmip6_v620_frozen_offset_paired_year_uncertainty.py'
+      - '.github/workflows/e1-cmip6-v620-Historical-offset-year-bootstrap.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  historical-offset-source-pinned-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pure statistics and tests
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Test all five fixed offsets, source counts and unchanged controls
+        run: python -m pytest -q tests/test_cmip6_v620_frozen_offset_paired_year_uncertainty.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v619-two-GCM-frozen-Historical-fixed-P95-offset-sensitivity-NO-SSP
+          run-id: 47925765705
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v619
+      - name: Analyze all original 100 source GCM-year-offset scores without training/SSP
+        run: |
+          python -m scripts.analyze_cmip6_v620_frozen_offset_paired_year_uncertainty \
+            --v619-source original/v619/v619_two_GCM_Historical_JJA_frozen_P95_fixed_offset_sensitivity_ONLY.json \
+            --output-dir results/v620_frozen_Historical_offset_CI
+      - name: Assert ten tradeoff points, 100 source rows, and sealed future SSP
+        run: |
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          p=Path('results/v620_frozen_Historical_offset_CI/v620_source_locked_v619_fixed_offset_10k_yearpaired_event_CI.json')
+          d=json.loads(p.read_text())
+          assert d['status']=='v620_FROZEN_V619_FIVE_OFFSET_HISTORICAL_EVENT_PAIRED_YEAR_UNCERTAINTY_NOT_CALIBRATED'
+          assert d['offsets_K']==[-1.,-.5,0.,.5,1.]
+          assert d['source_GCM_year_offset_rows']==100
+          assert d['year_block_bootstrap_reps']==10000
+          assert d['new_model_training'] is False
+          assert d['P95_refitted'] is False
+          assert d['future_SSP_temperature_chunks_read']==0
+          assert d['no_best_offset_selected'] is True
+          assert d['blinded_Historical_validation'] is False
+          assert len(d['rows'])==10
+          for r in d['rows']:
+              assert len(r['metrics'])==3
+              for m in r['metrics'].values():
+                  assert len(m['paired_year_bootstrap_95_CI_percentage_points'])==2
+                  assert all(math.isfinite(x) for x in m['paired_year_bootstrap_95_CI_percentage_points'])
+          print('PASS v6.20 original frozen five-offset, paired ten-year bootstrap; no SSP and no selection')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v620-source-locked-five-offset-Historical-event-pairedyear-BOOTSTRAP-NOT-CALIBRATED
+          path: results/v620_frozen_Historical_offset_CI/
+          retention-days: 60
+          if-no-files-found: error

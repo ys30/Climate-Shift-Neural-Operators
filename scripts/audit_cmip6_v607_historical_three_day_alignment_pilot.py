@@ -1,7 +1,8 @@
 """E1 v6.07 original source-locked Historical 3-day lead-alignment pilot.
 
-Reopens exactly four previously vetted Historical TAS compressed chunks by SHA
-and extracts 3 consecutive native days per case (1980/2005).
+Reopens the four previously vetted Historical TAS compressed chunks by SHA,
+and, ONLY where a three-day window crosses a Zarr edge, fetches one adjacent
+Historical-only chunk with SHA provenance.
 Computes original Persistence next-day RMSE, no FNO training or SSP target reads.
 This is four short-window diagnostics, NOT full validation/forecast performance.
 """
@@ -20,7 +21,13 @@ STATUS="v607_FOUR_HISTORICAL_THREE_DAY_ALIGNMENT_WINDOWS_NOT_TRAINING"
 DATES=("1980-07-15","2005-07-15")
 GCMS=("CESM2","CNRM-CM6-1")
 
-def decode_window(raw,zarray,chunk_index,starting_day):
+def decode_window(raw,zarray,chunk_index,starting_day,adjacent_raw=None):
+    """Decode exactly 3 native consecutive Historical days, even across one chunk.
+
+    raw is the v6.06 original SHA-verified source chunk. adjacent_raw is
+    permitted ONLY if one or two following days cross its right boundary.
+    Neither chunk is permitted to originate from a future SSP experiment.
+    """
     shape=zarray["shape"]; chunks=zarray["chunks"]; dtype=np.dtype(zarray["dtype"])
     if (len(shape)!=3 or len(chunks)!=3 or chunks[1:]!=shape[1:]
         or dtype.kind!="f" or dtype.itemsize not in (4,8) or
@@ -30,14 +37,30 @@ def decode_window(raw,zarray,chunk_index,starting_day):
         raise ValueError("Decoded source data exceeds memory budget")
     base=chunk_index*chunks[0]
     relative=starting_day-base
-    if relative<0 or relative+2>=chunks[0] or starting_day+2>=shape[0]:
-        raise ValueError("Three original native daily samples unavailable within one source chunk")
+    if relative<0 or relative>=chunks[0] or starting_day+2>=shape[0]:
+        raise ValueError("Three original native daily samples outside source Historical coverage")
     decoder=get_codec(zarray["compressor"]) if zarray.get("compressor") else None
-    output=decoder.decode(raw) if decoder else raw
     expected=int(np.prod(chunks))*dtype.itemsize
-    if len(output)!=expected:
-        raise ValueError("Original raw native TAS chunk decoded length changed")
-    data=np.frombuffer(output,dtype=dtype).reshape(tuple(chunks))[relative:relative+3]
+
+    def original_chunk(blob):
+        output=decoder.decode(blob) if decoder else blob
+        if len(output)!=expected:
+            raise ValueError("Original raw native TAS chunk decoded length changed")
+        return np.frombuffer(output,dtype=dtype).reshape(tuple(chunks))
+
+    first=original_chunk(raw)
+    initial=first[relative:min(relative+3,chunks[0])]
+    if initial.shape[0]<3:
+        if adjacent_raw is None:
+            raise ValueError("Three original native daily samples need adjacent Historical source chunk")
+        following=original_chunk(adjacent_raw)
+        data=np.concatenate((initial,following[:3-initial.shape[0]]),axis=0)
+    else:
+        if adjacent_raw is not None:
+            raise ValueError("Unnecessary adjacent source chunk must not be opened")
+        data=initial
+    if data.shape!=(3,*shape[1:]):
+        raise ValueError("Missing original three-day native field")
     finite=np.isfinite(data)
     if not finite.all():
         raise ValueError("Three-day source has missing or nonfinite Kelvin; reject without imputation")
@@ -61,6 +84,7 @@ def decode_window(raw,zarray,chunk_index,starting_day):
             np.concatenate((persistence_err1.ravel(),persistence_err2.ravel()))**2))),
         "persistence_day0_to_day1_MAE_K":float(np.mean(np.abs(persistence_err1))),
         "daily_model_forecast_lead_days":1,
+        "crossed_original_Historical_Zarr_chunk_edge":bool(adjacent_raw is not None),
         "training_and_holdout_dates_combined":False,
     }
 
@@ -109,7 +133,21 @@ def screening(v603,v604,v605,v606,loader=fetch_tas_chunk,metadata_loader=read_zm
             sha=hashlib.sha256(raw).hexdigest()
             if sha!=previous["original_tas_chunk_SHA256"]:
                 raise ValueError("Original source chunk SHA256 changed since v6.06")
-            measurements=decode_window(raw,zarray,chunkidx,index)
+            adjacent_raw=None
+            adjacent_sha=None
+            if index%zarray["chunks"][0]+2>=zarray["chunks"][0]:
+                nextidx=chunkidx+1
+                if nextidx*zarray["chunks"][0]>=zarray["shape"][0]:
+                    raise ValueError("No adjacent Historical TAS chunk within original source")
+                next_url=tas_url(store,nextidx)  # Historical path only, never SSP
+                if next_url in opened:
+                    raise ValueError("Duplicate adjacent Historical source chunk")
+                adjacent_raw=loader(next_url)
+                if not isinstance(adjacent_raw,bytes) or len(adjacent_raw)>MAX_CHUNK_BYTES:
+                    raise ValueError("Bounded adjacent Historical chunk read failed")
+                adjacent_sha=hashlib.sha256(adjacent_raw).hexdigest()
+                opened.add(next_url)
+            measurements=decode_window(raw,zarray,chunkidx,index,adjacent_raw)
             if abs(measurements["mean_day0_K"]-previous["mean_finite_K"])>1e-9:
                 raise ValueError("Original v6.06 selected native day was not reproduced")
             opened.add(source_url)
@@ -119,13 +157,17 @@ def screening(v603,v604,v605,v606,loader=fetch_tas_chunk,metadata_loader=read_zm
               "sample_window_native_days":3,
               "source_original_Historical_tas_chunk_SHA256":sha,
               "original_v606_day0_reproduced":True,
+              "additional_adjacent_original_Historical_chunk_SHA256":adjacent_sha,
+              "additional_adjacent_Historical_chunk_count":int(adjacent_raw is not None),
               **measurements,
               "future_ssp_tas_read":False,"model_fitted":False})
-    if len(result)!=4 or len(opened)!=4:
-        raise ValueError("Missing four original source-locked consecutive day windows")
+    if len(result)!=4 or len(opened)>8 or len(opened)<4:
+        raise ValueError("Expected four original source-locked windows and at most four adjacent Historical chunks")
     return {
       "status":STATUS,"GCM_count":2,"original_source_locked_3day_windows":4,
-      "original_Historical_tas_chunks_reopened":4,"rows":result,
+      "original_Historical_tas_chunks_reopened":len(opened),
+      "additional_adjacent_Historical_chunks_read":len(opened)-4,
+      "rows":result,
       "historical_two_pilot_years_only":True,
       "Historical_full_1980_2014_native_validated":False,
       "source_temperature_climatology_estimated":False,

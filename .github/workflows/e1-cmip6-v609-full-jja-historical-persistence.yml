@@ -1,0 +1,95 @@
+name: E1 v6.09 full 1980 2005 Historical JJA persistence CESM2 CNRM only
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v609_full_historical_jja_persistence.py'
+      - 'tests/test_cmip6_v609_full_historical_jja_persistence.py'
+      - '.github/workflows/e1-cmip6-v609-full-jja-historical-persistence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  full-two-year-original-Historical-JJA-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install native original Zarr and CF calendar dependencies
+        run: python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+      - name: Enforce calendar and Historical quality gate regression tests
+        run: python -m pytest -q tests/test_cmip6_v609_full_historical_jja_persistence.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v605-three-new-GCM-native-temporal-grid-SOURCE-READINESS-NOT-TAS-VERIFIED
+          run-id: 47740436771
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v605
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v606-CESM2-CNRM-original-Historical-TAS-TWO-DATE-QUALITY-PILOT-NOT-FULL-TRAIN
+          run-id: 47746913324
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v606
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v607-CESM2-CNRM-four-Historical-3day-Persistence-alignment-NOT-TRAINING
+          run-id: 47760681954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v607
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v608-CESM2-CNRM-16-Historical-4season-Persistence-WINDOWS-NOT-TRAINING
+          run-id: 47760975467
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v608
+      - name: Reconstruct actual full native 1980 and 2005 JJA source windows
+        run: |
+          python -m scripts.audit_cmip6_v609_full_historical_jja_persistence \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v605-source original/v605/v605_original_source_Historical_SSP_readiness_NOT_TAS_VERIFIED.json \
+            --v606-source original/v606/v606_Historical_TAS_two_date_sample_metrics.json \
+            --v607-source original/v607/v607_two_GCM_original_Historical_3day_Persistence_alignment_PILOT.json \
+            --v608-source original/v608/v608_two_GCM_16_original_Historical_seasonal_3day_Persistence_PILOT.json \
+            --output-dir results/v609_two_Historical_JJA
+      - name: Gate exact four 92-day summers and original July cross-replay
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('results/v609_two_Historical_JJA/v609_two_GCM_1980_2005_full_Historical_JJA_Persistence_ONLY.json').read_text())
+          assert x['status']=='v609_ORIGINAL_TWO_GCM_TWO_COMPLETE_HISTORICAL_SUMMERS_PERSISTENCE_NO_FNO'
+          assert x['complete_original_Historical_JJA_windows']==4
+          assert x['original_July_4_windows_exactly_replayed'] is True
+          assert 1<=x['native_Historical_unique_chunks_read']<=16
+          assert x['future_SSP_tas_chunks_read']==0
+          assert x['new_FNO_checkpoint_trained'] is False
+          assert x['blind_future_SSP_skill_established'] is False
+          assert {r['GCM'] for r in x['rows']}=={'CESM2','CNRM-CM6-1'}
+          assert {r['Historical_year'] for r in x['rows']}=={1980,2005}
+          assert all(r['daily_next_day_Persistence_pairs']==92 and r['full_native_grid_finite'] for r in x['rows'])
+          print('PASS: 4 original complete 92-day Historical summer Persistence baselines; zero SSP TAS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v609-CESM2-CNRM-complete-1980-2005-Historical-JJA-Persistence-NO-SSP-TAS
+          path: results/v609_two_Historical_JJA/
+          retention-days: 60
+          if-no-files-found: error

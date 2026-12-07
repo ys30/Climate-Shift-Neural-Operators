@@ -50,7 +50,8 @@ def audit(v603,v604,v605,v606,v607,v608,v609,v610,
     coord={x["source_id"]:x for x in v604["candidates"]}
     prior={(r["GCM"],r["Historical_year"]):r for r in v610["rows"]}
     if len(prior)!=12:raise ValueError("v6.10 must contain twelve original source cohorts")
-    compressed={};computed={};results=[]
+    compressed={}  # URL -> immutable SHA256 only; no all-year binary/array cache
+    results=[]
     for g in GCMS:
         src=first[g]
         meta=src["experiment_metadata"]["historical"]
@@ -71,25 +72,33 @@ def audit(v603,v604,v605,v606,v607,v608,v609,v610,
             if n1>=z["shape"][0]:raise ValueError("Historical source JJA range insufficient")
             k0=n0//z["chunks"][0];k1=n1//z["chunks"][0]
             pieces=[];sources=[]
+            # Per-summer decoded cache prevents multi-GB RAM growth across 35 years.
+            # Only fingerprints persist; repeated source chunks are re-fetched
+            # and must reproduce the original SHA, never assumed unchanged.
+            year_decoded={}
             for k in range(k0,k1+1):
                 url=tas_url(store,k)
-                if url not in compressed:
+                raw=loader(url)
+                if not isinstance(raw,bytes) or len(raw)>MAX_CHUNK_BYTES:
+                    raise ValueError("Original source compressed chunk invalid or oversize")
+                sha=hashlib.sha256(raw).hexdigest()
+                if url in compressed:
+                    if compressed[url]!=sha:
+                        raise ValueError("Original Historical source changed between summer years")
+                else:
                     if len(compressed)>=MAX_SOURCE_CHUNKS:
                         raise ValueError("Original bounded Historical source read budget exceeded")
-                    raw=loader(url)
-                    if not isinstance(raw,bytes) or len(raw)>MAX_CHUNK_BYTES:
-                        raise ValueError("Original source compressed chunk invalid or oversize")
-                    compressed[url]=(raw,hashlib.sha256(raw).hexdigest())
-                raw,sha=compressed[url]
-                if url not in computed:
-                    computed[url]=original_chunk(raw,z)
+                    compressed[url]=sha
+                year_decoded[url]=original_chunk(raw,z)
+                del raw
                 start=max(n0,k*z["chunks"][0])
                 end=min(n1+1,(k+1)*z["chunks"][0])
                 if end>start:
-                    pieces.append(computed[url][start-k*z["chunks"][0]:end-k*z["chunks"][0]])
+                    pieces.append(year_decoded[url][start-k*z["chunks"][0]:end-k*z["chunks"][0]])
                     sources.append({"chunk_index":k,"original_SHA256":sha})
             data=np.concatenate(pieces,axis=0)
             metrics=evaluate_summer(data)
+            del data,pieces,year_decoded
             if (g,yr) in prior:
                 old=prior[(g,yr)]
                 assert_original_v610_cohort_replay(metrics,sources,old)

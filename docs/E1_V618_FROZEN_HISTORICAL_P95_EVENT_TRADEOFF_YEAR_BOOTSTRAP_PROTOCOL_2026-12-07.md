@@ -31,3 +31,22 @@ Implementation:
 - `.github/workflows/e1-cmip6-v618-Historical-event-year-uncertainty.yml`
 
 Do not call v6.18 uncertainty intervals CI-verified until its new GitHub Actions run and original output artifact succeed.
+
+## Source-verified final v6.18 outcome
+
+The original [v6.18 CI #47917591533](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47917591533) **SUCCEEDED**, artifact **16103372187**, containing a JSON and CSV with the original source SHA256 and 10,000 paired calendar-year resamples per GCM. The artifact was downloaded and independently read. The result confirms **no new FNO training, no P95 refitting, no Historical TAS reread, and zero future SSP temperature reads**.
+
+| GCM | Metric (FNO − Persistence) | Original pooled difference in percentage points | Paired-year 95% bootstrap CI | Years FNO higher/lower |
+|---|---|---:|---:|---:|
+| CESM2 | Recall | **−13.5138** | [−15.9527, −11.2267] | 0 / 10 |
+| CESM2 | Precision | +0.2684 | [−1.3432, +1.9299] | 4 / 6 |
+| CESM2 | FPR | **−1.9011** | [−2.6486, −1.2133] | 0 / 10 |
+| CNRM-CM6-1 | Recall | **−16.5549** | [−17.8105, −15.0401] | 0 / 10 |
+| CNRM-CM6-1 | Precision | **+3.1942** | [+2.1002, +4.1023] | 10 / 0 |
+| CNRM-CM6-1 | FPR | **−2.6315** | [−3.0896, −2.2485] | 0 / 10 |
+
+All changes reflect source-verified Historical validation **under one fixed forecast operating point**. The CESM2 apparent pooled Precision advantage is too uncertain across years to characterize as a robust improvement; its interval crosses zero and six of ten annual differences favor Persistence. For CNRM, the Precision advantage is consistent within the ten observed years. **Recall decreased for FNO in all 10 years in each of the two GCMs**, while FPR likewise decreased across all years.
+
+The retrospective year bootstrap is not a final hypothesis test: these Historical years have been inspected previously; observations have overlapping target dates and possible interyear dependence; P95 is on spatially coarse unweighted grid cells, not native heatwave magnitude or societal impacts. It would be scientifically incorrect to present mean RMSE reductions alone as proof of rare-event fidelity, to present the event results as a prospective blind climate shift test, or to tune future SSP evaluation after looking at future target outcomes.
+
+**Scientific next step:** separately preregister lead-conditioned event calibration using an entirely disjoint original Historical calibration period (not 1980–2004 training and not previously inspected 2005–2014), or first do sensitivity analysis at *fixed predeclared offsets* without claiming calibrated improvements; maintain completely sealed original future SSP TAS arrays until an independent protocol and checkpoints are frozen.

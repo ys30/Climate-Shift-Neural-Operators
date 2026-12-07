@@ -30,8 +30,6 @@ def decode_window(raw,zarray,chunk_index,starting_day):
         raise ValueError("Decoded source data exceeds memory budget")
     base=chunk_index*chunks[0]
     relative=starting_day-base
-    if not 0<=relative and relative+2<chunks[0]:
-        raise ValueError("Three original native daily samples cross source chunk")
     if relative<0 or relative+2>=chunks[0] or starting_day+2>=shape[0]:
         raise ValueError("Three original native daily samples unavailable within one source chunk")
     decoder=get_codec(zarray["compressor"]) if zarray.get("compressor") else None

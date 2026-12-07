@@ -1,0 +1,67 @@
+name: E1 v6.14 source-locked v6.13 Historical paired-year bootstrap CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v614_v613_paired_year_uncertainty.py'
+      - 'tests/test_cmip6_v614_v613_paired_year_uncertainty.py'
+      - '.github/workflows/e1-cmip6-v614-historical-paired-year-uncertainty.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-pinned-original-Historical-validation-uncertainty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install only basic summary statistics dependencies
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Test year-cluster bootstrap reproducibility and no SSP source exposure
+        run: python -m pytest -q tests/test_cmip6_v614_v613_paired_year_uncertainty.py
+      - name: Retrieve original CI-successful v6.13 checkpoints and annual source results
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v613-two-GCM-full-1980-2004-Historical-JJA-FNO-2005-2014-validation-NO-SSP
+          run-id: 47878039126
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v613
+      - name: Verify original checkpoint SHA and compute ten-year paired source CIs
+        run: |
+          python -m scripts.analyze_cmip6_v614_v613_paired_year_uncertainty \
+            --v613-source original/v613/v613_full_1980_2004_Historical_JJA_FNO_twoGCM_2005_2014_validation.json \
+            --v613-checkpoint-dir original/v613 \
+            --output-dir results/v614_source_locked_Historical_paired_year
+      - name: Assert no model retraining, no SSP targets and no blind-test claim
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v614_source_locked_Historical_paired_year/v614_source_locked_two_GCM_Historical_paired_year_uncertainty_NOT_BLIND.json')
+          r=json.loads(p.read_text())
+          assert r['status']=='v614_SOURCE_LOCKED_V613_HISTORICAL_PAIRED_YEAR_BOOTSTRAP_NOT_BLIND'
+          assert r['original_CI_run_ID']==47878039126
+          assert r['bootstrap_reps']==10000
+          assert r['trained_any_new_FNO'] is False
+          assert r['read_any_original_temperature_chunk'] is False
+          assert r['read_any_future_SSP_TAS'] is False
+          assert r['independent_blind_skill_claim'] is False
+          assert len(r['GCM_results'])==2
+          assert {x['GCM'] for x in r['GCM_results']}=={'CESM2','CNRM-CM6-1'}
+          for x in r['GCM_results']:
+              assert x['year_cluster_count']==10
+              assert len(x['paired_annual_records'])==10
+              assert x['validation_not_final_blind_test'] is True
+              assert len(x['paired_year_cluster_bootstrap_pooled_RMSE_reduction_95pct_CI_pct'])==2
+          print('PASS: original-checkpoint SHA source, 10 paired Historical years/GCM, no SSP and no blind claim')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v614-original-v613-Historical-paired-year-CI-NOT-BLIND-NO-SSP
+          path: results/v614_source_locked_Historical_paired_year/
+          retention-days: 60
+          if-no-files-found: error

@@ -1,0 +1,26 @@
+# E1 v6.07 — Source-replayed three-day Historical Persistence alignment
+
+## Confirmed v6.06 result
+
+The original [v6.06 Historical Kelvin pilot #47746913324](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47746913324) **succeeded**. The four actual 1980-07-15 / 2005-07-15 data slices, one per GCM-era pair, were 100% finite and all values lay in the broad predeclared 150–350 K bound. These represent **four sample days only**, not full Historical data-quality certification.
+
+| GCM | 1980-07-15 mean K | 2005-07-15 mean K | Native source grid |
+|---|---:|---:|---|
+| CESM2 r10i1p1f1 gn | 280.2512 | 280.9421 | 192×288 |
+| CNRM-CM6-1 r1i1p1f2 gr | 279.4457 | 280.6568 | 128×256 |
+
+v6.06 artifact ID 16028896342 contains source raw compressed Historical TAS chunk SHA256 for all four dates, plus source parent JSON SHA256s. Future SSP temperature reads = 0.
+
+## v6.07 objective and bounds
+
+For each predeclared Historical seed date 1980-07-15 and 2005-07-15, reopen exactly the **same SHA256-authenticated original Historical TAS chunk** and extract its native day t, day t+1, and day t+2, all from the same chunk. The two neighboring days are not fitted examples; they only test whether the native Kelvin daily lead semantics and a one-step Persistence computation operate as expected. CESM2 uses its noleap calendar, CNRM its Gregorian calendar.
+
+Calculate grid-cell-wide 1-day Persistence RMSE for t to t+1 and t+1 to t+2; paired two-step RMSE, 1-day MAE, daily native means, exact shape and finite-range checks. Reject a three-day window crossing the original chunk boundary, any nonfinite sample or any data change relative to v6.06 source SHA256. Do not pad, interpolate, impute or clip any temperature.
+
+**Restrictions:** Only already-vetted Historical TAS chunks from CESM2/CNRM may be requested. The code refuses all SSP target TAS paths. The run fits no FNO, temperature correction or training-only P95. A Persistence error computed from four three-day windows is an input-alignment smoke test, **not** an estimate of independent prospective forecast performance.
+
+Implementation: `scripts/audit_cmip6_v607_historical_three_day_alignment_pilot.py`, `tests/test_cmip6_v607_historical_three_day_alignment_pilot.py`, and `.github/workflows/e1-cmip6-v607-historical-3day-persistence-pilot.yml`.
+
+[v6.07 original GitHub CI #47755197701](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47755197701) was queued when this protocol was committed. The software is source-locked to the successful original v6.03, v6.04, v6.05, and v6.06 artifact run IDs. It must not be marked as verified before the real CI finishes.
+
+After a successful pilot, a nonredundant next gate is a **predeclared multi-season Historical training-data QC sample** with complete source SHA, native calendar and temporal holdout separation; only then should new native-grid FNO training be proposed. The manuscript's earlier Historical retrospective effects and old SSP 81/84 strict replay status remain unchanged.

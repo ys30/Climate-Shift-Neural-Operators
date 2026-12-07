@@ -67,7 +67,9 @@ jobs:
           p=Path('results/v607_original_three_day/v607_two_GCM_original_Historical_3day_Persistence_alignment_PILOT.json')
           r=json.loads(p.read_text())
           assert r['original_source_locked_3day_windows']==4
-          assert r['original_Historical_tas_chunks_reopened']==4
+          assert 4<=r['original_Historical_tas_chunks_reopened']<=8
+          assert r['additional_adjacent_Historical_chunks_read']==r['original_Historical_tas_chunks_reopened']-4
+          assert all(x['additional_adjacent_Historical_chunk_count'] in (0,1) for x in r['rows'])
           assert r['SSP_future_tas_chunk_reads']==0
           assert r['new_FNO_trained'] is False
           assert r['blind_prospective_skill_established'] is False

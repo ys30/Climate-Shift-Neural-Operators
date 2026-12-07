@@ -139,10 +139,10 @@ def run(paths,outdir):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    for k in ("v603","v604","v605","v606","v607","v608","v609"):
+    for k in ("v603","v604","v605","v606","v607","v608","v609","v610"):
         p.add_argument("--"+k+"-source",required=True)
     p.add_argument("--output-dir",required=True)
     args=p.parse_args()
-    r=run({k:getattr(args,k+"_source") for k in ("v603","v604","v605","v606","v607","v608","v609")},
+    r=run({k:getattr(args,k+"_source") for k in ("v603","v604","v605","v606","v607","v608","v609","v610")},
           args.output_dir)
     print(json.dumps({k:v for k,v in r.items() if k!="rows"},indent=2))

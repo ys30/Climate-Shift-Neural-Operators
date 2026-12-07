@@ -1,0 +1,98 @@
+name: E1 v6.22 full 1960-1979 Historical JJA original source QC two GCMs
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v622_all_pre1980_historical_jja_temperature_qc.py'
+      - 'tests/test_cmip6_v622_all_pre1980_historical_jja_temperature_qc.py'
+      - '.github/workflows/e1-cmip6-v622-pre1980-Historical-JJA-source-QC.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  two-GCM-original-pre1980-Historical-summer-QC:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original source Zarr/CF calendar decoders and numpy only
+        run: python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+      - name: Test source hash/finite Kelvin/no calibration gates
+        run: python -m pytest -q tests/test_cmip6_v622_all_pre1980_historical_jja_temperature_qc.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v621-two-new-GCM-1960-1979-calibration-CALENDAR-only-NO-TAS-NO-SSP
+          run-id: 47935829104
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v621
+      - name: Verify all 40 complete native Original Historical pre1980 summers and compressed SHA
+        run: |
+          python -m scripts.audit_cmip6_v622_all_pre1980_historical_jja_temperature_qc \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v611-source original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v621-source original/v621/v621_pre1980_two_GCM_original_Historical_JJA_CALENDAR_FEASIBILITY_ONLY.json \
+            --output-dir results/v622_40_pre1980_Historical_JJA_source_QC
+      - name: Ensure 40 independent candidate source calendar summers have real finite native TAS
+        run: |
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          p=Path('results/v622_40_pre1980_Historical_JJA_source_QC/v622_two_GCM_40_pre1980_original_Historical_JJA_temperature_QC_ONLY.json')
+          x=json.loads(p.read_text())
+          assert x['status']=='v622_TWO_GCM_PRE1980_40_ORIGINAL_HISTORICAL_JJA_SOURCE_QC_ONLY'
+          assert x['original_full_pre1980_Historical_JJA_cohorts']==40
+          assert x['original_pre1980_summers_per_GCM']==20
+          assert x['original_v621_calendar_cohorts_replayed'] is True
+          assert x['all_original_1960_1979_JJA_native_temperature_finite'] is True
+          assert x['SSP_future_TAS_chunks_read']==0
+          assert x['candidate_calibration_parameters_fitted'] is False
+          assert x['candidate_calibration_offset_selected'] is False
+          assert x['new_FNO_trained'] is False
+          assert x['original_frozen_FNO_evaluated_on_pre1980'] is False
+          assert len(x['rows'])==40
+          assert {r['GCM'] for r in x['rows']}=={'CESM2','CNRM-CM6-1'}
+          for g in ['CESM2','CNRM-CM6-1']:
+              r=[z for z in x['rows'] if z['GCM']==g]
+              assert len(r)==20 and {z['Historical_year'] for z in r}==set(range(1960,1980))
+              for z in r:
+                  assert z['full_native_grid_finite'] is True
+                  assert z['daily_next_day_Persistence_pairs']==92
+                  assert len(z['JJA_daily_Persistence_RMSE_92_values'])==92
+                  assert 150 <= z['original_temperature_min_K'] <= z['original_temperature_max_K'] <=350
+                  assert len(z['original_Historical_tas_source_chunks'])>=1
+                  assert z['original_v621_calendar_indices_replayed'] is True
+          print('PASS 40/40 pre1980 native Historical JJA Kelvin source QC, 1960-1979; no SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v622-two-new-GCM-40-pre1980-original-Historical-JJA-source-QC-NO-SSP-NO-FIT
+          path: results/v622_40_pre1980_Historical_JJA_source_QC/
+          retention-days: 60
+          if-no-files-found: error

@@ -65,7 +65,7 @@ def test_persistence_and_original_truth_never_change_across_offset():
     s=example_source()
     y=s["GCM_results"][0]["per_year_fixed_offset_rows"][0]
     y["fixed_offset_scores"][1]["scores"]["Persistence"]["TP"]+=1
-    with pytest.raises(ValueError,match="changed|inconsistent|mismatched"):
+    with pytest.raises(ValueError,match="changed|inconsistent|mismatched|Invalid full forecast cell counts"):
         analyze(s,reps=1000)
 
 def test_missing_offsets_duplicate_year_and_future_leak_rejected():

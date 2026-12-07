@@ -48,7 +48,7 @@ def audit(v603,v604,v611,v613,v620):
         source=candidate[g]
         metadata=source["experiment_metadata"]["historical"]
         coord=timeline[g]["experiments"]["historical"]
-        if (metadata["status"]!="ORIGINAL_CONSOLIDATED_ZARR_METADATA_ONLY_VERIFIED"
+        if (metadata["status"]!="CONSOLIDATED_METADATA_READ_ONLY"
             or coord["status"]!="TIME_COORDINATE_READ_ONLY_VERIFIED"
             or coord.get("one_native_day_spacing_verified") is not True
             or coord["zmetadata_SHA256"]!=metadata["metadata_sha256"]

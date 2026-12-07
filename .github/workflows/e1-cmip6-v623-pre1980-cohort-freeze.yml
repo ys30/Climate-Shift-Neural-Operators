@@ -1,0 +1,75 @@
+name: E1 v6.23 1960s calibration 1970s assessment immutable cohort freeze
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v623_pre1980_fixed_calibration_assessment_split.py'
+      - 'tests/test_cmip6_v623_pre1980_fixed_calibration_assessment_split.py'
+      - '.github/workflows/e1-cmip6-v623-pre1980-cohort-freeze.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-locked-1960s-1970s-cohort-freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install statistics/tests only
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Test frozen calibration/assessment disjoint years
+        run: python -m pytest -q tests/test_cmip6_v623_pre1980_fixed_calibration_assessment_split.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v621-two-new-GCM-1960-1979-calibration-CALENDAR-only-NO-TAS-NO-SSP
+          run-id: 47935829104
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v621
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v622-two-new-GCM-40-pre1980-original-Historical-JJA-source-QC-NO-SSP-NO-FIT
+          run-id: 47940017940
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v622
+      - name: Freeze SHA-authenticated calibration and assessment cohorts
+        run: |
+          python -m scripts.audit_cmip6_v623_pre1980_fixed_calibration_assessment_split \
+            --v621-source original/v621/v621_pre1980_two_GCM_original_Historical_JJA_CALENDAR_FEASIBILITY_ONLY.json \
+            --v622-source original/v622/v622_two_GCM_40_pre1980_original_Historical_JJA_temperature_QC_ONLY.json \
+            --output-dir results/v623_frozen_pre1980_cohorts
+      - name: Verify source-locked 1960s calibration and reserved 1970s assessment
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v623_frozen_pre1980_cohorts/v623_two_GCM_pre1980_calibration_assessment_fixed_split_ONLY.json')
+          r=json.loads(p.read_text())
+          assert r['status']=='v623_FROZEN_PRE1980_HISTORICAL_CALIBRATION_1960S_ASSESSMENT_1970S_COHORT_MANIFEST_NO_FIT'
+          assert r['calibration_candidate_years']==list(range(1960,1970))
+          assert r['internal_assessment_reserved_years']==list(range(1970,1980))
+          assert r['cohort_count']==40
+          assert len(r['partitions'])==4
+          assert r['all_four_year_partitions_pairwise_disjoint'] is True
+          assert r['calibration_fitted'] is False
+          assert r['offset_selected'] is False
+          assert r['retrained_FNO'] is False
+          assert r['temperature_chunks_read_in_this_audit']==0
+          assert r['SSP_future_temperature_chunks_read']==0
+          assert r['independent_prospective_validation_claim'] is False
+          for x in r['partitions']:
+              assert len(x['years_source_authenticated'])==10
+              assert x['no_FNO_predictions_examined_in_partition'] is True
+          print('PASS original two-GCM pre1980 fixed 1960s vs 1970s source-only split, zero SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v623-two-new-GCM-fixed-1960s-calibration-1970s-assessment-NO-TAS-NO-FIT
+          path: results/v623_frozen_pre1980_cohorts/
+          retention-days: 60
+          if-no-files-found: error

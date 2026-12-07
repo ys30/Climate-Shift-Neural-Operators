@@ -19,6 +19,17 @@ TRAIN=tuple(range(1980,2005))
 VALID=tuple(range(2005,2015))
 MAX_SOURCE_CHUNKS=96
 
+def assert_original_v610_cohort_replay(metrics,sources,old):
+    """Fail closed unless both score and original v6.10 compressed chunk hashes replay."""
+    for name in ("JJA_Persistence_RMSE_K","JJA_Persistence_MAE_K"):
+        if name not in old or abs(metrics[name]-old[name])>1e-10:
+            raise ValueError("v6.10 full original JJA metric did not source-replay")
+    if "original_Historical_tas_source_chunks" not in old:
+        raise ValueError("v6.10 source artifact missing original Historical chunk manifest")
+    if sources!=old["original_Historical_tas_source_chunks"]:
+        raise ValueError("Original v6.10 JJA source chunks changed")
+
+
 def audit(v603,v604,v605,v606,v607,v608,v609,v610,
           loader=fetch_tas_chunk,metadata_loader=read_zmetadata):
     if (v610.get("status")!="v610_TWO_GCM_STRATIFIED_12_HISTORICAL_JJA_COHORTS_NO_TRAIN"
@@ -81,11 +92,7 @@ def audit(v603,v604,v605,v606,v607,v608,v609,v610,
             metrics=evaluate_summer(data)
             if (g,yr) in prior:
                 old=prior[(g,yr)]
-                for name in ("JJA_Persistence_RMSE_K","JJA_Persistence_MAE_K"):
-                    if abs(metrics[name]-old[name])>1e-10:
-                        raise ValueError("v6.10 full original JJA metric did not source-replay")
-                if sources!=old["original_Historical_tas_source_chunks"]:
-                    raise ValueError("Original v6.10 JJA source chunks changed")
+                assert_original_v610_cohort_replay(metrics,sources,old)
             results.append({
                 "GCM":g,"member_id":src["member_id"],
                 "grid_label":src["grid_label"],

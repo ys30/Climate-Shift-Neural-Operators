@@ -1,0 +1,78 @@
+name: E1 v6.06 original CESM2 CNRM Historical TAS two-date quality pilot ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v606_new_gcm_historical_tas_quality_pilot.py'
+      - 'tests/test_cmip6_v606_new_gcm_historical_tas_quality_pilot.py'
+      - '.github/workflows/e1-cmip6-v606-historical-tas-sample-only.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-Historical-only-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original Zarr codec and native calendar
+        run: python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+      - name: Test original source-only sample bounds and read-only decode
+        run: python -m pytest -q tests/test_cmip6_v606_new_gcm_historical_tas_quality_pilot.py
+      - name: Retrieve original v6.03 native metadata (NOT temperature)
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - name: Retrieve source-pinned v6.04 native day coordinates (NOT temperature)
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - name: Retrieve source-locked v6.05 native grid/split readiness (NOT temperature)
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v605-three-new-GCM-native-temporal-grid-SOURCE-READINESS-NOT-TAS-VERIFIED
+          run-id: 47740436771
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v605
+      - name: Download ONLY 1980 and 2005 Historical tas chunks for CESM2 and CNRM
+        run: |
+          python -m scripts.audit_cmip6_v606_new_gcm_historical_tas_quality_pilot \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v605-source original/v605/v605_original_source_Historical_SSP_readiness_NOT_TAS_VERIFIED.json \
+            --output-dir results/v606_original_Historical_2date_quality
+      - name: Enforce no SSP target read and no model training or full-quality claim
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          m=json.loads(Path('results/v606_original_Historical_2date_quality/v606_Historical_TAS_two_date_sample_metrics.json').read_text())
+          assert m['status']=='v606_TWO_HISTORICAL_DATE_TAS_CHUNK_PILOT_NOT_FULL_DATA_VALIDATION'
+          assert m['source_GCM_count']==2
+          assert len(m['rows'])==4
+          assert m['historical_tas_binary_chunks_read']<=4
+          assert m['SSP_tas_chunks_read']==0
+          assert m['future_SSP_temperature_values_read'] is False
+          assert m['full_Historical_1980_to_2014_TAS_validated'] is False
+          assert m['native_new_GCM_FNO_fitted'] is False
+          assert m['blind_prospective_SSP_skill_established'] is False
+          assert {r['GCM'] for r in m['rows']}=={'CESM2','CNRM-CM6-1'}
+          assert {r['original_Historical_sample_date'] for r in m['rows']}=={'1980-07-15','2005-07-15'}
+          print('PASS: two sampled Historical dates per GCM; ZERO future target temperature read')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v606-CESM2-CNRM-original-Historical-TAS-TWO-DATE-QUALITY-PILOT-NOT-FULL-TRAIN
+          path: results/v606_original_Historical_2date_quality/
+          if-no-files-found: error
+          retention-days: 60

@@ -35,3 +35,29 @@ All findings are Historical JJA, spatially **8×8 area-averaged coarse grids**, 
 Implementation: `scripts/analyze_cmip6_v616_frozen_multilead_paired_year_CI.py`; `tests/test_cmip6_v616_frozen_multilead_paired_year_CI.py`; `.github/workflows/e1-cmip6-v616-frozen-Historical-multilead-year-CI.yml`.
 
 [Original v6.16 CI #47897578933](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47897578933) was queued when this protocol was committed. No bootstrap CI or adjusted p values should be called verified before the actual v6.16 artifact is inspected.
+
+## Source-verified final v6.16 results
+
+The original [GitHub CI #47897578933](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47897578933) **SUCCEEDED**. The original output artifact **16092634611** includes the validated 10-row CSV and source-SHA-chain-verified JSON; 10,000 fixed-seed within-GCM paired calendar-year bootstrap samples were completed without reloading TAS or training any new model.
+
+| GCM | Recursive lead (days) | FNO pooled RMSE reduction | Paired-year bootstrap 95% CI | Better Historical years | Holm-adjusted two-sided exact sign p |
+|---|---:|---:|---:|---:|---:|
+| CESM2 | 1 | 5.723% | 4.866–6.560% | 10/10 | 0.01953125 |
+| CESM2 | 2 | 9.370% | 8.351–10.365% | 10/10 | 0.01953125 |
+| CESM2 | 3 | 10.721% | 9.747–11.654% | 10/10 | 0.01953125 |
+| CESM2 | 4 | 10.957% | 9.931–11.938% | 10/10 | 0.01953125 |
+| CESM2 | 5 | 10.800% | 9.653–11.934% | 10/10 | 0.01953125 |
+| CNRM-CM6-1 | 1 | 4.023% | 3.780–4.238% | 10/10 | 0.01953125 |
+| CNRM-CM6-1 | 2 | 8.186% | 7.863–8.479% | 10/10 | 0.01953125 |
+| CNRM-CM6-1 | 3 | 10.753% | 10.267–11.220% | 10/10 | 0.01953125 |
+| CNRM-CM6-1 | 4 | 12.359% | 11.650–13.016% | 10/10 | 0.01953125 |
+| CNRM-CM6-1 | 5 | 13.292% | 12.390–14.155% | 10/10 | 0.01953125 |
+
+Paired calendar-year exploratory lead-5 minus lead-1 relative improvement:
+
+- **CESM2:** +5.077 percentage points; 95% paired year-bootstrap CI **+4.417–+5.933 points**.
+- **CNRM-CM6-1:** +9.269 percentage points; 95% CI **+8.243–+10.173 points**.
+
+The 10 unadjusted descriptive exact sign-test p values were all **0.001953125**, corrected by Holm across all ten comparisons to **0.01953125**. These p-values are sensitive to the sign-exchangeability assumption across 10 years. They do not control for climate serial dependence, previously inspected validation data, other exploratory modeling decisions, or unseen future climate distribution shifts.
+
+**Final scope limitation:** these are one member per GCM, 2005–2014 Historical JJA, 8×8 pooled coarse spatial resolution, 87 common daily forecast launches per year, 1–5 days of recursive FNO forecasting. No SSP245/SSP585 temperature array, native extreme heatwave run, independent future climate skill, or untouched blind evaluation was performed. The appropriate next scientific gate is a **preregistered Historical-only extreme-event classification analysis with a train-only threshold** or an independent native-grid source-resolving protocol, before a future SSP test is allowed.

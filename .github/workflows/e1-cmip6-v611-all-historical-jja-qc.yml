@@ -1,0 +1,112 @@
+name: E1 v6.11 complete 1980–2014 Historical JJA source QC two new GCMs
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v611_all_historical_jja_1980_2014_qc.py'
+      - 'tests/test_cmip6_v611_all_historical_jja_1980_2014_qc.py'
+      - '.github/workflows/e1-cmip6-v611-all-historical-jja-qc.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-Historical-JJA-stratified:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Zarr codecs and native calendar
+        run: python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+      - name: Test all 1980–2014 Historical years train and validation disjoint
+        run: python -m pytest -q tests/test_cmip6_v611_all_historical_jja_1980_2014_qc.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v605-three-new-GCM-native-temporal-grid-SOURCE-READINESS-NOT-TAS-VERIFIED
+          run-id: 47740436771
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v605
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v606-CESM2-CNRM-original-Historical-TAS-TWO-DATE-QUALITY-PILOT-NOT-FULL-TRAIN
+          run-id: 47746913324
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v606
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v607-CESM2-CNRM-four-Historical-3day-Persistence-alignment-NOT-TRAINING
+          run-id: 47760681954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v607
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v608-CESM2-CNRM-16-Historical-4season-Persistence-WINDOWS-NOT-TRAINING
+          run-id: 47760975467
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v608
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v609-CESM2-CNRM-complete-1980-2005-Historical-JJA-Persistence-NO-SSP-TAS
+          run-id: 47774045565
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v609
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v610-two-GCM-12-stratified-complete-Historical-JJA-QUALITY-NOT-TRAINING
+          run-id: 47774302253
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v610
+      - name: Reconstruct all seventy complete original Historical JJA cohorts
+        run: |
+          python -m scripts.audit_cmip6_v611_all_historical_jja_1980_2014_qc \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v605-source original/v605/v605_original_source_Historical_SSP_readiness_NOT_TAS_VERIFIED.json \
+            --v606-source original/v606/v606_Historical_TAS_two_date_sample_metrics.json \
+            --v607-source original/v607/v607_two_GCM_original_Historical_3day_Persistence_alignment_PILOT.json \
+            --v608-source original/v608/v608_two_GCM_16_original_Historical_seasonal_3day_Persistence_PILOT.json \
+            --v609-source original/v609/v609_two_GCM_1980_2005_full_Historical_JJA_Persistence_ONLY.json \
+            --v610-source original/v610/v610_two_GCM_12_original_Historical_JJA_year_strata_ONLY.json \
+            --output-dir results/v611_all_Historical_JJA
+      - name: Assert 70 complete Historical JJA cohorts, exact 12 originals replayed, no SSP TAS
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path('results/v611_all_Historical_JJA/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json').read_text())
+          assert m['original_full_Historical_JJA_cohorts']==70 and len(m['rows'])==70
+          assert m['original_train_year_summers_per_GCM']==25
+          assert m['original_validation_year_summers_per_GCM']==10
+          assert m['original_v610_twelve_summers_exactly_source_replayed'] is True
+          assert 1<=m['original_unique_Historical_source_binary_chunks']<=96
+          assert m['SSP_future_TAS_chunks_read']==0
+          assert m['future_SSP_temperature_values_opened'] is False
+          assert m['new_FNO_trained'] is False
+          assert m['full_Historical_35_year_JJA_temperature_validated'] is True
+          assert m['full_Historical_35_year_all_season_temperature_validated'] is False
+          assert {r['GCM'] for r in m['rows']}=={'CESM2','CNRM-CM6-1'}
+          assert {r['Historical_year'] for r in m['rows']}==set(range(1980,2015))
+          assert all(r['daily_next_day_Persistence_pairs']==92 and r['full_native_grid_finite'] for r in m['rows'])
+          print('PASS 70 complete original Historical JJA cohorts; 12 exact SHA-replayed; zero SSP TAS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          path: results/v611_all_Historical_JJA/
+          retention-days: 60
+          if-no-files-found: error

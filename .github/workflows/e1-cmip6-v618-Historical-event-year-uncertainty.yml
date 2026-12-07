@@ -1,0 +1,66 @@
+name: E1 v6.18 Historical frozen P95 event year-paired uncertainty
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v618_frozen_historical_event_year_uncertainty.py'
+      - 'tests/test_cmip6_v618_frozen_historical_event_year_uncertainty.py'
+      - '.github/workflows/e1-cmip6-v618-Historical-event-year-uncertainty.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-pinned-Historical-event-year-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install numerical statistics and regression dependencies only
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Check train-only event source, confusion consistency and reproducible year intervals
+        run: python -m pytest -q tests/test_cmip6_v618_frozen_historical_event_year_uncertainty.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v617-two-GCM-frozen-Historical-monthly-train-P95-5day-event-runs-NO-SSP
+          run-id: 47904584033
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v617
+      - name: Quantify frozen event tradeoff using ten calendar-year pairs per GCM
+        run: |
+          python -m scripts.analyze_cmip6_v618_frozen_historical_event_year_uncertainty \
+            --v617-source original/v617/v617_two_GCM_Historical_JJA_frozen_P95_5day_event_runs_ONLY.json \
+            --output-dir results/v618_Historical_event_year_uncertainty
+      - name: Verify 2 GCM and 3 metrics with original confusion counts, no SSP
+        run: |
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          p=Path('results/v618_Historical_event_year_uncertainty/v618_original_frozen_Historical_P95_event_yearpaired_tradeoff_CI.json')
+          r=json.loads(p.read_text())
+          assert r['status']=='v618_FROZEN_V617_HISTORICAL_EVENT_TRADEOFF_YEAR_BOOTSTRAP_NOT_BLIND'
+          assert r['SSP_future_tas_chunks_read']==0
+          assert r['temperature_chunks_read']==0
+          assert r['model_trained'] is False
+          assert r['threshold_fitted'] is False
+          assert r['not_independent_blind_test'] is True
+          assert r['year_bootstrap_reps']==10000
+          assert {x['GCM'] for x in r['GCM_results']}=={'CESM2','CNRM-CM6-1'}
+          assert len(r['GCM_results'])==2
+          for x in r['GCM_results']:
+              assert len(x['annual_rates'])==10
+              assert set(x['metrics'])=={'recall','precision','false_positive_rate'}
+              for v in x['metrics'].values():
+                  assert len(v['paired_year_cluster_bootstrap_95_CI_percentage_points'])==2
+                  assert all(math.isfinite(y) for y in v['paired_year_cluster_bootstrap_95_CI_percentage_points'])
+          print('PASS original source-only 20 Historical GCM-year event scores / 10k paired-year bootstrap')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v618-frozen-v617-Historical-event-P95-paired-year-CI-NOT-BLIND
+          path: results/v618_Historical_event_year_uncertainty/
+          retention-days: 60
+          if-no-files-found: error

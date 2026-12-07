@@ -25,3 +25,9 @@ Implementation:
 - `.github/workflows/e1-cmip6-v617-frozen-Historical-train-P95-events.yml`
 
 The original v6.17 run is not yet source-verified at protocol creation. Do not claim a TP, FPR, recall or outcome until CI has succeeded and original artifact was checked.
+
+## CI execution status (2026-12-07)
+
+The v6.17 source, unit tests and workflow files are committed (see workflow commit [b6b28e3](https://github.com/ys30/Climate-Shift-Neural-Operators/commit/b6b28e326349daec0882b511a2a7c38184807df5)). The workflow file is present on the default branch, with both `workflow_dispatch` and `push` triggers. However, GitHub's Actions run listing did **not** show a v6.17 run after the commit. A separate generic [Unit tests run #47900458339](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47900458339) at the test-commit SHA ended in **startup_failure with no job entries**; it did not execute the v6.17 event unit tests or Historical data reading. The cause of this platform-level startup failure is not established. **v6.17 event results remain unverified**; no event precision, recall or heatwave detection improvement can be claimed.
+
+Direct manual dispatch path (when GitHub Actions allows execution): [v6.17 GitHub Actions workflow](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/workflows/e1-cmip6-v617-frozen-Historical-train-P95-events.yml) → **Run workflow**, branch `main`. Re-run it without changing the predeclared P95/event protocol; then inspect the immutable source-verified JSON artifact before reporting any result.

@@ -23,3 +23,13 @@ Scientific caveat: older Historical calibration relative to a later-trained FNO 
 - `.github/workflows/e1-cmip6-v621-pre1980-Historical-calibration-calendar.yml`
 
 Original [v6.21 workflow #47935829104](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47935829104) was queued when this protocol was written. Do not claim source calendar eligibility or original TAS coverage until the original CI and output artifact are checked.
+
+## CI-verified final source-only result
+
+The original [v6.21 GitHub Actions #47935829104](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47935829104) **SUCCEEDED**; archived artifact **16112816211** was downloaded and independently checked.
+
+- **CESM2:** native **noleap** time calendar, original metadata first date 1850-01-01, original last time entry 2015-01-01; all **20/20 JJA calendar summers from 1960 through 1979** each contain **92 June–August days** and an additional September 1 terminal time endpoint. In 1960 source June 1 / September 1 indices are **40301 / 40393**, and in 1979 **47236 / 47328**.
+- **CNRM-CM6-1:** native **Gregorian** calendar, original first date 1850-01-01, last 2014-12-31; all **20/20** requested Historical summers have the same 92-day June–August and September 1 terminal endpoint. In 1960 source indices are **40328 / 40420**, and in 1979 **47267 / 47359**.
+- **40/40** GCM-year *calendar* entries were checked; all source candidate years are disjoint from 1980–2004 model training and inspected 2005–2014 validation. **Zero Historical or SSP TAS chunks read, zero calibration offsets or event thresholds fitted, zero new models trained**.
+
+**Critical scope distinction:** This confirms *metadata/calendar feasibility only*. It does NOT verify the original 1960–1979 TAS compressed blocks, original all-cell finite values, calibration transferability, statistical independence of years, or model performance. Calibration using these older Historical summers may be sensitive to temporal climate shifts. A later source-audit should verify original compressed native Historical TAS chunk SHA256 and per-summer finite/grid/calendar quality **before any fitting or choice of an offset**. Independent future climate skill has not been established.

@@ -27,7 +27,7 @@ The source-level temporal pair count is **two** (CESM2, CNRM); ACCESS remains so
 
 Implementation: `scripts/audit_cmip6_v605_historical_ssp_split_grid_readiness.py`, tests `tests/test_cmip6_v605_historical_ssp_split_grid_readiness.py`, workflow `.github/workflows/e1-cmip6-v605-historical-ssp-native-readiness.yml`.
 
-GitHub [v6.05 run #47740436771](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47740436771) was queued at document creation. Do not label the new source-join verification successful until the run completes.
+GitHub [v6.05 run #47740436771](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47740436771) **SUCCESS**. Original source join evidence artifact ID **16025661922**; real output verifies exactly two new paired SSP-time source candidates and the CESM2 2015-01-01 overlap. This is metadata/coordinate readiness only, **not** Historical TAS chunk validation or SSP predictive skill.
 
 ## Next research stage after this gate
 

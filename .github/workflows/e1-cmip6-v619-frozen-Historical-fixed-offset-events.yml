@@ -1,0 +1,129 @@
+name: E1 v6.19 frozen Historical event fixed five offset sensitivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v619_frozen_Historical_fixed_offset_event_sensitivity.py'
+      - 'tests/test_cmip6_v619_frozen_Historical_fixed_offset_event_sensitivity.py'
+      - '.github/workflows/e1-cmip6-v619-frozen-Historical-fixed-offset-events.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  historical-only-frozen-FNO-hot-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU PyTorch, original CF/Zarr codecs and tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+          python -m pip install 'torch>=2.2,<3' --index-url https://download.pytorch.org/whl/cpu
+      - name: Test five strictly fixed forecast offsets and unchanged original observed events
+        run: python -m pytest -q tests/test_cmip6_v619_frozen_Historical_fixed_offset_event_sensitivity.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v613-two-GCM-full-1980-2004-Historical-JJA-FNO-2005-2014-validation-NO-SSP
+          run-id: 47878039126
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v613
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v614-original-v613-Historical-paired-year-CI-NOT-BLIND-NO-SSP
+          run-id: 47887213697
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v614
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v615-two-GCM-original-frozen-Historical-recursive-lead1-5-NO-SSP
+          run-id: 47891892361
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v615
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v616-v615-100-frozen-Historical-lead-year-bootstrap-Holm-NOT-BLIND
+          run-id: 47897578933
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v616
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v617-two-GCM-frozen-Historical-monthly-train-P95-5day-event-runs-NO-SSP
+          run-id: 47904584033
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v617
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v618-frozen-v617-Historical-event-P95-paired-year-CI-NOT-BLIND
+          run-id: 47917591533
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v618
+      - name: Source-verify old P95 and frozen FNO, compare fixed five offsets without selection
+        run: |
+          python -m scripts.evaluate_cmip6_v619_frozen_Historical_fixed_offset_event_sensitivity \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v611-source original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v613-source original/v613/v613_full_1980_2004_Historical_JJA_FNO_twoGCM_2005_2014_validation.json \
+            --v614-source original/v614/v614_source_locked_two_GCM_Historical_paired_year_uncertainty_NOT_BLIND.json \
+            --v615-source original/v615/v615_two_GCM_Historical_frozen_recursive_lead1_5_100_yearlead_metrics.json \
+            --v616-source original/v616/v616_frozen_Historical_recursive_1to5_leads_twoGCM_pairedYear_CI.json \
+            --v617-source original/v617/v617_two_GCM_Historical_JJA_frozen_P95_5day_event_runs_ONLY.json \
+            --v618-source original/v618/v618_original_frozen_Historical_P95_event_yearpaired_tradeoff_CI.json \
+            --v613-checkpoint-dir original/v613 \
+            --output-dir results/v619_Historical_fixed_offset_sensitivity
+      - name: Verify full fixed offset inventory, original zero offset replay and no SSP
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v619_Historical_fixed_offset_sensitivity/v619_two_GCM_Historical_JJA_frozen_P95_fixed_offset_sensitivity_ONLY.json')
+          d=json.loads(p.read_text())
+          assert d['status']=='v619_FIXED_OFFSETS_FROZEN_HISTORICAL_P95_EVENT_SENSITIVITY_NOT_CALIBRATED'
+          assert d['offsets_K']==[-1.0,-.5,0.,.5,1.]
+          assert d['original_future_SSP_tas_chunks_read']==0
+          assert d['model_trained'] is False
+          assert d['offset_selection_or_tuning_performed'] is False
+          assert d['zero_offset_exact_source_replayed_all_years'] is True
+          assert len(d['GCM_results'])==2
+          for g in d['GCM_results']:
+              assert g['original_v617_zero_offset_confusions_replayed'] is True
+              assert len(g['per_year_fixed_offset_rows'])==10
+              for y in g['per_year_fixed_offset_rows']:
+                  assert len(y['fixed_offset_scores'])==5
+                  assert y['zero_offset_exact_v617_source_replay'] is True
+                  for z in y['fixed_offset_scores']:
+                      assert z['scores']['original_five_day_windows']==87
+          print('PASS frozen v619 predeclared five offsets and exact original zero-offset replay, no SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v619-two-GCM-frozen-Historical-fixed-P95-offset-sensitivity-NO-SSP
+          path: results/v619_Historical_fixed_offset_sensitivity/
+          retention-days: 60
+          if-no-files-found: error

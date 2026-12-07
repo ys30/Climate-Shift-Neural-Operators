@@ -1,0 +1,93 @@
+name: E1 v6.08 source-locked two GCM four-season Historical Persistence pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v608_two_gcm_four_season_historical_persistence.py'
+      - 'tests/test_cmip6_v608_two_gcm_four_season_historical_persistence.py'
+      - '.github/workflows/e1-cmip6-v608-four-season-historical-persistence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-four-season-Historical-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install native original calendar and Zarr codecs
+        run: python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+      - name: Test fixed source Historical seasonal dates and reject SSP reads
+        run: python -m pytest -q tests/test_cmip6_v608_two_gcm_four_season_historical_persistence.py
+      - name: Retrieve original v6.03 source metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - name: Retrieve original v6.04 native time coordinate source
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - name: Retrieve original v6.05 split source readiness
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v605-three-new-GCM-native-temporal-grid-SOURCE-READINESS-NOT-TAS-VERIFIED
+          run-id: 47740436771
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v605
+      - name: Retrieve original v6.06 SHA-pinned Historical TAS 2-date pilot
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v606-CESM2-CNRM-original-Historical-TAS-TWO-DATE-QUALITY-PILOT-NOT-FULL-TRAIN
+          run-id: 47746913324
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v606
+      - name: Retrieve successful original v6.07 three-day input-target source pilot
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v607-CESM2-CNRM-four-Historical-3day-Persistence-alignment-NOT-TRAINING
+          run-id: 47760681954
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v607
+      - name: Source-verify July and compute sixteen fixed Historical seasonal windows
+        run: |
+          python -m scripts.audit_cmip6_v608_two_gcm_four_season_historical_persistence \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v605-source original/v605/v605_original_source_Historical_SSP_readiness_NOT_TAS_VERIFIED.json \
+            --v606-source original/v606/v606_Historical_TAS_two_date_sample_metrics.json \
+            --v607-source original/v607/v607_two_GCM_original_Historical_3day_Persistence_alignment_PILOT.json \
+            --output-dir results/v608_four_season
+      - name: Require sixteen valid fixed windows and zero future target reads
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path('results/v608_four_season/v608_two_GCM_16_original_Historical_seasonal_3day_Persistence_PILOT.json').read_text())
+          assert m['three_day_windows']==16
+          assert len(m['rows'])==16
+          assert m['original_v607_four_July_windows_exactly_replayed'] is True
+          assert 4<=m['original_Historical_unique_binary_chunks_read']<=24
+          assert {r['GCM'] for r in m['rows']}=={'CESM2','CNRM-CM6-1'}
+          assert m['SSP_temperature_chunk_reads']==0
+          assert m['future_SSP_tas_opened'] is False
+          assert m['Historical_full_year_data_validation_completed'] is False
+          assert m['new_FNO_training_performed'] is False
+          assert m['prospective_SSP_skill_established'] is False
+          print('PASS 16 source-hashed Historical 3-day windows, original July source matches, ZERO SSP TAS reads')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v608-CESM2-CNRM-16-Historical-4season-Persistence-WINDOWS-NOT-TRAINING
+          path: results/v608_four_season/
+          retention-days: 60
+          if-no-files-found: error

@@ -11,7 +11,7 @@ permissions:
   contents: read
   actions: read
 jobs:
-  1970s-frozen-selected-source-year-bootstrap:
+  frozen-1970s-selected-source-year-bootstrap:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

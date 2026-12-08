@@ -18,3 +18,18 @@ Original 1960s aggregate operating points for the selected 0 K: CESM2 FNO Recall
 Implementation: `scripts/evaluate_cmip6_v626_1970s_frozen_selected_offset_internal_assessment.py`, `tests/test_cmip6_v626_1970s_frozen_selected_offset_internal_assessment.py`, `.github/workflows/e1-cmip6-v626-reserved-1970s-frozen-offset-assessment.yml`.
 
 [Original v6.26 CI #48112916699](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48112916699) was queued when this protocol was recorded. **No 1970s forecast skill should be reported until the original CI completes and the original artifact is inspected.**
+
+## Verified original 1970s assessment results
+
+The original [v6.26 CI #48112916699](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48112916699) **SUCCEEDED**, artifact **16191159911**, downloaded and inspected. The original source SHA-verified **1970–1979** fields were used exclusively for the already-1960s-selected **0 K** FNO/Persistence same-input comparison; no alternate offset was examined and no future SSP TAS was opened.
+
+| GCM | Selected model | 1970s event Recall | Precision | FPR |
+|---|---|---:|---:|---:|
+| CESM2 | Frozen FNO 0 K | 26.6178% | 9.6391% | 2.4805% |
+| CESM2 | Same-origin Persistence | 38.1440% | 11.5694% | 2.8983% |
+| CNRM-CM6-1 | Frozen FNO 0 K | 29.1220% | 17.4371% | 1.5711% |
+| CNRM-CM6-1 | Same-origin Persistence | 42.8281% | 16.4806% | 2.4730% |
+
+The frozen FNO event Recall is lower than Persistence in **all 10/10** source years for each GCM. Native calendar sources were SHA authenticated before 8×8 coarse pooling. The 1970s difference remained consistent with the *qualitative* Historical calibration-era conclusion, despite lower coarse temperature RMSE. This was an internal early-Historical transfer test; reserved 1970s model event outcomes were not used to change the selected 0 K parameter.
+
+A separate source-only [v6.27 1970s paired-year CI #48113724766](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48113724766) has also **SUCCEEDED**, artifact **16192475850**, providing exact source-sha-hashed 10,000 paired calendar-year resampling intervals without any TAS read or model fit.

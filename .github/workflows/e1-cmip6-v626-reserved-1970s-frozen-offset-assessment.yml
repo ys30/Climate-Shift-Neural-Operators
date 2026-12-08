@@ -1,0 +1,140 @@
+name: E1 v6.26 frozen 1960s offset policy 1970s internal Historical assessment
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v626_1970s_frozen_selected_offset_internal_assessment.py'
+      - 'tests/test_cmip6_v626_1970s_frozen_selected_offset_internal_assessment.py'
+      - '.github/workflows/e1-cmip6-v626-reserved-1970s-frozen-offset-assessment.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reserved-1970s-original-frozen-FNO-assessment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install source decoders, CPU Torch and regression tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+          python -m pip install 'torch>=2.2,<3' --index-url https://download.pytorch.org/whl/cpu
+      - name: Test selected-offset frozen 1970s evaluation boundaries
+        run: python -m pytest -q tests/test_cmip6_v626_1970s_frozen_selected_offset_internal_assessment.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v613-two-GCM-full-1980-2004-Historical-JJA-FNO-2005-2014-validation-NO-SSP
+          run-id: 47878039126
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v613
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v614-original-v613-Historical-paired-year-CI-NOT-BLIND-NO-SSP
+          run-id: 47887213697
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v614
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v617-two-GCM-frozen-Historical-monthly-train-P95-5day-event-runs-NO-SSP
+          run-id: 47904584033
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v617
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v622-two-new-GCM-40-pre1980-original-Historical-JJA-source-QC-NO-SSP-NO-FIT
+          run-id: 47940017940
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v622
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v623-two-new-GCM-fixed-1960s-calibration-1970s-assessment-NO-TAS-NO-FIT
+          run-id: 47948998022
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v623
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v624-two-GCM-1960s-ONLY-frozen-FNO-P95-offsets-NO-1970S-NO-SSP
+          run-id: 48112015067
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v624
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v625-frozen-two-GCM-1960s-FPR-budget-offset-policy-NO-1970S
+          run-id: 48112541235
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v625
+      - name: Authenticate source SHA and apply ONLY original 1960s-selected offsets to 1970s
+        run: |
+          python -m scripts.evaluate_cmip6_v626_1970s_frozen_selected_offset_internal_assessment \
+            --v603-source original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604-source original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v611-source original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v613-source original/v613/v613_full_1980_2004_Historical_JJA_FNO_twoGCM_2005_2014_validation.json \
+            --v614-source original/v614/v614_source_locked_two_GCM_Historical_paired_year_uncertainty_NOT_BLIND.json \
+            --v617-source original/v617/v617_two_GCM_Historical_JJA_frozen_P95_5day_event_runs_ONLY.json \
+            --v622-source original/v622/v622_two_GCM_40_pre1980_original_Historical_JJA_temperature_QC_ONLY.json \
+            --v623-source original/v623/v623_two_GCM_pre1980_calibration_assessment_fixed_split_ONLY.json \
+            --v624-source original/v624/v624_two_GCM_1960s_only_frozen_FNO_fixed_offset_event_sensitivity_NO_1970S.json \
+            --v625-source original/v625/v625_frozen_1960s_ONLY_FPR_constrained_FNO_offset_policy_NO_1970S.json \
+            --v613-checkpoint-dir original/v613 \
+            --output-dir results/v626_1970s_selected_frozen_FNO_assessment
+      - name: Verify 20 original 1970s assessments, no post hoc offset alternatives and zero SSP
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v626_1970s_selected_frozen_FNO_assessment/v626_two_GCM_frozen_1970s_only_selected_offset_event_assessment_NOT_BLIND.json')
+          d=json.loads(p.read_text())
+          assert d['status']=='v626_FROZEN_1960S_SELECTED_FNO_OFFSETS_1970S_INTERNAL_HISTORICAL_ASSESSMENT_NOT_BLIND'
+          assert d['internal_assessment_years']==list(range(1970,1980))
+          assert d['calibration_years_not_reopened']==list(range(1960,1970))
+          assert d['assessment_only_frozen_selected_offset'] is True
+          assert d['other_four_offsets_not_evaluated_on_1970s'] is True
+          assert d['1970s_used_to_select_or_modify_offset'] is False
+          assert d['no_new_FNO_training'] is True
+          assert d['P95_refitted'] is False
+          assert d['future_SSP_tas_chunks_read']==0
+          assert len(d['GCM_results'])==2
+          for g in d['GCM_results']:
+              assert g['selected_offset_from_1960s_K']==0.0
+              assert len(g['per_year_internal_assessment'])==10
+              assert {y['Historical_year'] for y in g['per_year_internal_assessment']}==set(range(1970,1980))
+              for y in g['per_year_internal_assessment']:
+                  assert y['no_1970s_offset_selection'] is True
+                  assert y['selected_1960s_only_offset_K']==g['selected_offset_from_1960s_K']
+                  assert y['selected_frozen_FNO_vs_Persistence_event_scores']['original_five_day_windows']==87
+                  assert len(y['fno_RMSE_by_recursive_day_K'])==5
+          print('PASS original 1970s selected-only frozen FNO internal assessment; no SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v626-two-GCM-1970s-original-selected-offset-FNO-assessment-NO-SSP
+          path: results/v626_1970s_selected_frozen_FNO_assessment/
+          retention-days: 60
+          if-no-files-found: error

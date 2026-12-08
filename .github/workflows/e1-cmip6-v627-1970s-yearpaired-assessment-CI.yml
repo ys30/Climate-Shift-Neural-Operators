@@ -1,0 +1,67 @@
+name: E1 v6.27 frozen 1970s assessment paired-year event uncertainty
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v627_frozen_1970s_assessment_yearpaired_uncertainty.py'
+      - 'tests/test_cmip6_v627_frozen_1970s_assessment_yearpaired_uncertainty.py'
+      - '.github/workflows/e1-cmip6-v627-1970s-yearpaired-assessment-CI.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  1970s-frozen-selected-source-year-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install statistics and tests
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Test source pairing, finite confusion, no offset re-selection and no SSP
+        run: python -m pytest -q tests/test_cmip6_v627_frozen_1970s_assessment_yearpaired_uncertainty.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v626-two-GCM-1970s-original-selected-offset-FNO-assessment-NO-SSP
+          run-id: 48112916699
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v626
+      - name: Use only source archived 1970s event confusion to compute 10k paired-year CIs
+        run: |
+          python -m scripts.analyze_cmip6_v627_frozen_1970s_assessment_yearpaired_uncertainty \
+            --v626-source original/v626/v626_two_GCM_frozen_1970s_only_selected_offset_event_assessment_NOT_BLIND.json \
+            --output-dir results/v627_frozen_1970s_yearpaired_CI
+      - name: Verify 1970s years and no new temperature reads or selections
+        run: |
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          p=Path('results/v627_frozen_1970s_yearpaired_CI/v627_two_GCM_1970s_internal_assessment_10k_paired_year_CI_NOT_BLIND.json')
+          d=json.loads(p.read_text())
+          assert d['status']=='v627_FROZEN_V626_1970S_INTERNAL_ASSESSMENT_YEAR_PAIRED_UNCERTAINTY_NOT_BLIND'
+          assert d['original_1970s_years']==list(range(1970,1980))
+          assert d['paired_calendar_year_bootstrap_reps']==10000
+          assert d['new_FNO_training'] is False
+          assert d['P95_refitted'] is False
+          assert d['offset_reselected'] is False
+          assert d['Historical_temperature_chunks_read']==0
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['prospective_SSP_generalization_established'] is False
+          assert len(d['GCM_results'])==2
+          for g in d['GCM_results']:
+              assert g['1960s_selected_frozen_offset_K']==0.
+              assert len(g['original_source_per_year_confusions'])==10
+              for m in g['original_FNO_vs_Persistence_event_metrics'].values():
+                  assert len(m['paired_calendar_year_95_CI_percentage_points'])==2
+                  assert all(math.isfinite(x) for x in m['paired_calendar_year_95_CI_percentage_points'])
+          print('PASS 1970s original frozen 0 K assessment paired-year uncertainty; no SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v627-two-GCM-frozen-1970s-internal-event-paired-year-BOOTSTRAP-NOT-BLIND
+          path: results/v627_frozen_1970s_yearpaired_CI/
+          retention-days: 60
+          if-no-files-found: error

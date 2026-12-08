@@ -1,0 +1,67 @@
+name: E1 v6.25 1960s-only frozen FPR constrained offset decision NO 1970s
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/select_cmip6_v625_1960s_only_frozen_FPR_budget_offset.py'
+      - 'tests/test_cmip6_v625_1960s_only_frozen_FPR_budget_offset.py'
+      - '.github/workflows/e1-cmip6-v625-frozen-1960s-only-offset-policy.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  select-fixed-1960s-offsets-source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test original FPR constrained source-only policy
+        run: python -m pip install pytest
+      - name: Test original 1960s-only source counts and policy selection
+        run: python -m pytest -q tests/test_cmip6_v625_1960s_only_frozen_FPR_budget_offset.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v624-two-GCM-1960s-ONLY-frozen-FNO-P95-offsets-NO-1970S-NO-SSP
+          run-id: 48112015067
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v624
+      - name: Freeze FPR-budget FNO offset from 1960s original source only
+        run: |
+          python -m scripts.select_cmip6_v625_1960s_only_frozen_FPR_budget_offset \
+            --v624-source original/v624/v624_two_GCM_1960s_only_frozen_FNO_fixed_offset_event_sensitivity_NO_1970S.json \
+            --output-dir results/v625_frozen_1960s_only_decisions
+      - name: Assert 1970s still sealed, exactly two original selected decisions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v625_frozen_1960s_only_decisions/v625_frozen_1960s_ONLY_FPR_constrained_FNO_offset_policy_NO_1970S.json')
+          d=json.loads(p.read_text())
+          assert d['status']=='v625_SOURCE_LOCKED_1960S_ONLY_FPR_BUDGET_FROZEN_OFFSET_SELECTION_NO_1970S'
+          assert d['calibration_years']==list(range(1960,1970))
+          assert d['reserved_1970s_assessment_years']==list(range(1970,1980))
+          assert d['assessment_1970s_TAS_chunks_read']==0
+          assert d['assessment_1970s_FNO_forecasts_read']==0
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['new_FNO_training'] is False
+          assert d['P95_recalibration'] is False
+          assert d['posthoc_calibration_policy_exploratory'] is True
+          assert len(d['GCM_results'])==2
+          for g in d['GCM_results']:
+              assert len(g['candidate_operating_points'])==5
+              assert len(g['leave_one_calendar_year_out_selection'])==10
+              assert g['selected_offset_K'] in [-1.,-.5,0.,.5,1.] or g['no_feasible_offset']
+              if not g['no_feasible_offset']:
+                  assert g['selected_operating_point']['within_baseline_FPR_budget'] is True
+          print('PASS: two frozen 1960s-only FPR constrained offset choices; 1970s and SSP sealed')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v625-frozen-two-GCM-1960s-FPR-budget-offset-policy-NO-1970S
+          path: results/v625_frozen_1960s_only_decisions/
+          retention-days: 60
+          if-no-files-found: error

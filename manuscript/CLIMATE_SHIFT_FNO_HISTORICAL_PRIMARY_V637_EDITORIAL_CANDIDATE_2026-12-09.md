@@ -136,6 +136,35 @@ Increasing epochs did **not** consistently improve event Recall: the paired chan
 
 **Reproducibility:** [v6.43 CI run #48386240794](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48386240794), `S6_year_block_1_2_3_Recall_CI.csv`, `S7_epoch_change_circular_year_block_CI.csv`, and `S8_annual_aggregate_RMSE_vs_event_Recall.csv`. The source is the v6.40 original archive, SHA256 `4f4485031b7e64814f930794db489bd8e2e58b75f1fd2fd3ba192cbd5f82c38d`. No additional TAS data, 1970s original assessment data or future SSP targets were read in this statistical sensitivity analysis.
 
+## Supplementary Results: forecast lead and P95-margin event omission (v6.44–v6.45)
+
+**Historical-only lead-level follow-up; not the original 1970s primary cohort.** We restored the twelve separately trained FNOs and reevaluated all five recursive forecast leads for each of ten previously inspected 2005–2014 Historical summers in CESM2 and CNRM-CM6-1. Source chunk hashes, frozen 1980–2004 train-only monthly P95 thresholds and all twelve checkpoint fingerprints were verified. We required every group of five newly computed lead-level confusion counts and RMSE scores to exactly reconcile with the original archived v6.40 annual assessment. The resulting **600** source-identified GCM × seed × epoch × year × lead rows were independently audited in v6.45. Events still required **three consecutive strictly above-P95 forecast days within a single five-day launch**; the 87 overlapping launch windows were never stitched together to define extra events.
+
+**Supplementary Table S9.** FNO minus same-origin Persistence event-day Recall by forecast lead. Values show the **range across six fixed seed/epoch arms per GCM**, not uncertainty intervals; there were 10,000 paired whole-calendar-year bootstrap resamples for **each** of the 60 arm–lead comparisons.
+
+| Lead | CESM2 Recall difference range (pp) | CNRM-CM6-1 Recall difference range (pp) |
+|---|---|---|
+| Day 1 | −26.32 to −17.21 | −26.04 to −18.41 |
+| Day 2 | −21.11 to −12.56 | −20.28 to −13.85 |
+| Day 3 | −17.99 to −9.64 | −17.09 to −11.08 |
+| Day 4 | −19.97 to −11.26 | −18.47 to −11.82 |
+| Day 5 | −22.36 to −13.41 | −20.43 to −12.74 |
+
+All **60/60** source-GCM/seed/epoch/lead Recall contrasts were negative, and **all 60** respective year-paired descriptive 95% bootstrap intervals had negative upper bounds. At the common pooled-across-arms descriptive level, the largest Recall deficit was at **lead 1** in both source GCMs (CESM2 −21.13 pp; CNRM-CM6-1 −21.23 pp); the deficits declined in magnitude through lead 3 before increasing again at leads 4–5. Across-arm pooling is solely descriptive and **does not multiply the number of independent summers**.
+
+**Supplementary Table S10.** Range of FNO miss fractions among *truth-positive qualified event-day/cell units*, for each observed temperature margin above the original training-only monthly P95. Values are the minimum–maximum across the six fixed arm settings within each GCM, rather than six independent source realizations.
+
+| Observed temperature above P95 | CESM2 FNO event-day miss fraction | CNRM-CM6-1 FNO event-day miss fraction |
+|---|---|---|
+| 0 to less than 0.5 K | 53.95%–65.66% | 60.05%–68.81% |
+| 0.5 to less than 1 K | 44.42%–55.55% | 55.37%–62.20% |
+| 1 to less than 2 K | 50.38%–59.12% | 54.14%–59.44% |
+| At least 2 K | 62.05%–65.79% | 61.57%–68.84% |
+
+A key observation is that misses were **not confined to marginal P95 exceedances**: even days with observed temperatures at least 2 K above their monthly threshold were often missed as *qualified event days*. This does **not** prove the FNO predicted a temperature below P95 on those individual days, because a forecast-day can fail the three-day run criterion when adjacent predicted days break the sequence. The lead pattern and temperature-margin patterns are descriptive; they do not establish causal smoothing, a specific thermal-bias mechanism or the optimal alert operating point. The 600 source rows include overlapping forecast windows and shared GCM/year/model forecasts, not 600 statistically independent events. Year-paired intervals do not account for cross-year serial correlation, multiple testing or generalize to a GCM population.
+
+**Reproducibility:** [v6.44 original five-lead re-inference #48386880675](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48386880675), [v6.45 source-count replay and paired-year uncertainty #48387602325](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48387602325), archived `S9_12arm_5lead_event_recall_yearpaired_CI.csv`, `S10_12arm_P95_margin_miss_rates.csv` and `S11_600_source_annual_lead_RMSE_Recall_discordance.csv`. No 1970s assessment TAS or future SSP target TAS were read in these follow-up analyses, and no model architecture was retuned.
+
 ## 5. Conclusions
 
 For frozen, historically trained coarse-grid FNOs evaluated on earlier simulated Historical summers, the 1960s-selected zero-K policy resulted in lower Recall and lower false-positive rate than same-origin Persistence in CESM2 and CNRM-CM6-1. The original within-GCM 1970s estimates were reproducible from authenticated archived confusion results, with all ten paired summers per model showing lower FNO Recall. This is a **negative retrospective event-fidelity benchmark**, not a measured 2060s climate-change effect, proof of model smoothing or a claim of universal neural-operator failure. The central practical implication is that persistent-event Recall, Precision and FPR merit explicit reporting beside temperature-error metrics.

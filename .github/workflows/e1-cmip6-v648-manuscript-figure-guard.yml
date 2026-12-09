@@ -1,0 +1,22 @@
+name: E1 v6.48 manuscript figure captions and source claim guard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'manuscript/CLIMATE_SHIFT_FNO_HISTORICAL_PRIMARY_V637_EDITORIAL_CANDIDATE_2026-12-09.md'
+      - 'tests/test_cmip6_v648_manuscript_figures.py'
+      - '.github/workflows/e1-cmip6-v648-manuscript-figure-guard.yml'
+permissions:
+  contents: read
+jobs:
+  historical-paper-figures-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_cmip6_v637_historical_primary_editorial_candidate.py tests/test_cmip6_v642_manuscript_uncertainty_supplement.py tests/test_cmip6_v643_manuscript_yearblock_rmse.py tests/test_cmip6_v645_manuscript_lead_margin.py tests/test_cmip6_v646_manuscript_fn_partition.py tests/test_cmip6_v647_manuscript_conditional_bias.py tests/test_cmip6_v648_manuscript_figures.py

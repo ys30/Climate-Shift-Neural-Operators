@@ -1,0 +1,55 @@
+name: E1 v6.46 authenticated original FN source partition statistic
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v646_source_fn_partition.py'
+      - 'tests/test_cmip6_v646_source_fn_partition.py'
+      - '.github/workflows/e1-cmip6-v646-fn-source-statistic.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-600-row-FN-partition-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test source partition and deterministic year-paired bootstrap
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v646_source_fn_partition.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v646-original-600-Historical-FN-below-vs-short-run-NO-SSP
+          run-id: 48388303538
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v646
+      - name: Verify original 600 event FNs and summarize local misses versus short-run misses
+        run: |
+          python -m scripts.audit_cmip6_v646_source_fn_partition \
+            --v646 original/v646/v646_source_verified_600_lead_FN_decomposition.json \
+            --output-dir results/v646-summary
+      - name: Enforce original 12 arm, 60 lead and 48 margin summaries
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v646-summary/v646_authenticated_FN_partition_summary.json').read_text())
+          assert d['original_600_count_rows_replayed'] is True
+          assert d['bootstrap_reps']==10000
+          assert len(d['per_arm'])==12 and len(d['per_lead'])==60 and len(d['per_margin'])==48
+          assert d['no_1970s_or_SSP_TAS_read'] is True
+          assert d['no_causal_smoothing_claim'] is True
+          print('PASS source-verified 12 arm FN partitions with 10k paired-year intervals')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v646-source-replay-FN-partition-12arm-yearpaired-CI-NO-SSP
+          path: results/v646-summary/
+          retention-days: 60
+          if-no-files-found: error

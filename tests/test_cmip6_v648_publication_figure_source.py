@@ -34,7 +34,7 @@ def test_source_keys_and_model_identity():
     x=fixture();a,b,c=audit(x)
     assert len(a)==48 and len(b)==240 and len(c)==192
     x["per_lead_conditioned_event_error"].pop()
-    with pytest.raises(ValueError,match="Incomplete"):audit(x)
+    with pytest.raises(ValueError,match="source not intact|Incomplete"):audit(x)
 
 def test_reject_uncertified_future_skill():
     x=fixture();x["future_SSP_TAS_chunks_read"]=1

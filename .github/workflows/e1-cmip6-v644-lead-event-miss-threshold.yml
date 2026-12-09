@@ -1,0 +1,99 @@
+name: E1 v6.44 authentic multiseed per-lead event misses and P95 margins
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v644_lead_event_miss_threshold.py'
+      - 'tests/test_cmip6_v644_lead_event_miss_threshold.py'
+      - '.github/workflows/e1-cmip6-v644-lead-event-miss-threshold.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-2005-2014-per-lead:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original source decoders and CPU Torch
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+          python -m pip install 'torch>=2.2,<3' --index-url https://download.pytorch.org/whl/cpu
+      - name: Verify per-lead event rule and original annual metric reconstruction
+        run: python -m pytest -q tests/test_cmip6_v644_lead_event_miss_threshold.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v617-two-GCM-frozen-Historical-monthly-train-P95-5day-event-runs-NO-SSP
+          run-id: 47904584033
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v617
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v639-twoGCM-three-seed-two-budget-Historical-training-checkpoints-NO-SSP
+          run-id: 48383106380
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v639
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v640-12arm-five-day-Historical-event-Recall-FPR-EXPLORATORY-NO-SSP
+          run-id: 48384057086
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v640
+      - name: Rerun all 12 fixed models and reconcile each original yearly event confusion and RMSE
+        run: |
+          python -m scripts.evaluate_cmip6_v644_lead_event_miss_threshold \
+            --v603 original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604 original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v611 original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v617 original/v617/v617_two_GCM_Historical_JJA_frozen_P95_5day_event_runs_ONLY.json \
+            --v639 original/v639/v639_new_Historical_multiseed_epoch_budget_one_step_diagnostics_NO_SSP.json \
+            --v640 original/v640/v640_new_12arm_Historical_2005_2014_five_day_FNO_event_metrics_NOT_BLIND.json \
+            --checkpoint-dir original/v639 \
+            --output-dir results/v644
+      - name: Ensure all source-locked 600 lead rows and no SSP claims
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v644/v644_source_verified_600_lead_event_miss_threshold.json')
+          d=json.loads(p.read_text())
+          assert d['number_annual_lead_rows']==600 and len(d['rows'])==600
+          assert d['per_year_lead_confusion_and_aggregate_RMSE_reproduce_v640'] is True
+          assert d['original_2005_2014_tas_chunk_sha256_verified'] is True
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['original_1970s_assessment_TAS_chunks_read']==0
+          assert d['prospective_SSP_generalization'] is False
+          print('PASS original 600 per-lead RMSE/event misses, P95-margins and complete archive reconciliation')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v644-600-original-Historical-per-lead-event-misses-and-P95-margins-NO-SSP
+          path: results/v644/
+          retention-days: 60
+          if-no-files-found: error

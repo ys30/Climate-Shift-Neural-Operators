@@ -61,7 +61,16 @@ The original v6.26/v6.27 source-archived confusion counts, independently authent
 | CESM2 | 3,758,400 | 36,994 | 0.98430 | 9,847 | 14,111 | 4,264 |
 | CNRM-CM6-1 | 2,227,200 | 25,091 | 1.12657 | 7,307 | 10,746 | 3,439 |
 
-These are **dependent launch-day/cell scoring units** (87 overlapping launch origins × five leads × source-specific coarse-grid cells × ten summers), **not** distinct observed heatwave episodes, independent trials, or unique calendar-day cases. Thus extreme class imbalance is material to interpretation of pooled Precision and FPR. The original v6.38 archive SHA256 is `3c19e0dba09c223ba29831f516250fc71af63c37cc68b80b41e0ea04dd87c9f5`; exact values were re-extracted under [v6.49 original-source provenance CI #48398187772](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48398187772). These numbers describe the original selected-offset **1970s primary cohort**, not the distinct 2005–2014 training-sensitivity population. **Exact numbers of FNO/Persistence predicted positives should also be supplied from the permanent original confusion archive before final submission.**
+These are **dependent launch-day/cell scoring units** (87 overlapping launch origins × five leads × source-specific coarse-grid cells × ten summers), **not** distinct observed heatwave episodes, independent trials, or unique calendar-day cases. Thus extreme class imbalance is material to interpretation of pooled Precision and FPR. The original v6.38 archive SHA256 is `3c19e0dba09c223ba29831f516250fc71af63c37cc68b80b41e0ea04dd87c9f5`; exact values were re-extracted under [v6.49 original-source provenance CI #48398187772](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48398187772). These numbers describe the original selected-offset **1970s primary cohort**, not the distinct 2005–2014 training-sensitivity population. The original source-locked v6.50 alert audit additionally recovered the following **model-predicted positive units** and false-positive counts:
+
+| Model / source GCM | Predicted-positive scoring units (TP + FP) | False positives (FP) | Predicted-positive fraction of all scored units |
+|---|---:|---:|---:|
+| CESM2 FNO | 102,157 | 92,310 | 2.7181% |
+| CESM2 Persistence | 121,968 | 107,857 | 3.2452% |
+| CNRM-CM6-1 FNO | 41,905 | 34,598 | 1.8815% |
+| CNRM-CM6-1 Persistence | 65,204 | 54,458 | 2.9276% |
+
+All counts are reproduced from the **original 1970s v6.26/v6.27** source-archived full confusion matrices by the [v6.50 exact-alert-count audit #48408505747](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48408505747) and were *not inferred by reversing rounded Precision/FPR percentages*. Predicted positives are overlapping forecast-day/cell/launch assignments, **not unique issued warnings**. This demonstrates marked class imbalance and different observed alert propensities at the preselected zero-K operating point. A permanent independent data release remains outstanding.
 
 ### 3.2 FNO event Recall falls below Persistence in both Historical source GCMs
 

@@ -1,0 +1,61 @@
+name: E1 v6.38 Historical event prevalence source audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v638_historical_prevalence.py'
+      - 'tests/test_cmip6_v638_historical_prevalence.py'
+      - '.github/workflows/e1-cmip6-v638-historical-event-prevalence.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-historical-prevalence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install and test
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v638_historical_prevalence.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v626-two-GCM-1970s-original-selected-offset-FNO-assessment-NO-SSP
+          run-id: 48112916699
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v626
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v627-two-GCM-frozen-1970s-internal-event-paired-year-BOOTSTRAP-NOT-BLIND
+          run-id: 48113724766
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v627
+      - name: Verify original archived source bytes and compute event-positive denominators
+        run: |
+          python -m scripts.audit_cmip6_v638_historical_prevalence \
+            --v626 original/v626/v626_two_GCM_frozen_1970s_only_selected_offset_event_assessment_NOT_BLIND.json \
+            --v627 original/v627/v627_two_GCM_1970s_internal_assessment_10k_paired_year_CI_NOT_BLIND.json \
+            --output-dir results/v638
+      - name: Enforce no future-data claims and twenty source years
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path("results/v638/v638_Historical_event_prevalence_scoring_audit.json").read_text())
+          assert d["source_bootstrap_replayed_exactly"] is True
+          assert d["actual_future_SSP_TAS_reads"]==0
+          assert d["independent_2060s_SSP_generalization_established"] is False
+          assert len(d["per_year"])==20
+          print('PASS original 20-year event prevalence, no SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v638-original-Historical-event-prevalence-retrospective-NO-SSP
+          path: results/v638/
+          retention-days: 60
+          if-no-files-found: error

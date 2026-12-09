@@ -4,7 +4,12 @@ import copy
 from pathlib import Path
 import pytest
 from scripts.prepare_cmip6_v634_original_historical_supplementary import prepare,write_tables
-from tests.test_cmip6_v633_original_v626_v627_archive_replay import fixture
+import importlib.util
+
+spec=importlib.util.spec_from_file_location('v633_fixture',Path(__file__).with_name('test_cmip6_v633_original_v626_v627_archive_replay.py'))
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+fixture=module.fixture
 
 def test_exact_original_source_derived_supplementary_table(tmp_path):
     a,b=fixture(reps=1000)

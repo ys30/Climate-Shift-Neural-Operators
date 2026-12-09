@@ -1,0 +1,83 @@
+name: E1 v6.50 source-provenance staging archive for permanent deposit
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/e1-cmip6-v650-source-archive-staging.yml'
+      - 'scripts/create_cmip6_v650_archive_staging.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  stage-source-auditable-research-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v626-two-GCM-1970s-original-selected-offset-FNO-assessment-NO-SSP
+          run-id: 48112916699
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v626-original
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v627-two-GCM-frozen-1970s-internal-event-paired-year-BOOTSTRAP-NOT-BLIND
+          run-id: 48113724766
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v627-original
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v638-original-Historical-event-prevalence-retrospective-NO-SSP
+          run-id: 48376259566
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v638-prevalence
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v650-1970s-authentic-predicted-positive-alert-counts-NO-SSP
+          run-id: 48408505747
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v650-alert-counts
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v639-twoGCM-three-seed-two-budget-Historical-training-checkpoints-NO-SSP
+          run-id: 48383106380
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v639-checkpoints
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v647-source-audited-conditional-event-temperature-bias-NO-SSP
+          run-id: 48394039140
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v647-conditional-bias
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v648-source-authenticated-conditional-event-bias-publication-PNG-SVG-NO-SSP
+          run-id: 48395431493
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v648-publication-figures
+      - name: Identify Git commit and capture build environment
+        run: |
+          git rev-parse HEAD > archive-commit.txt
+          python -m pip freeze > archive-python-runner-pip-freeze.txt
+      - name: Create source-hashed deposit staging ZIP
+        run: |
+          python scripts/create_cmip6_v650_archive_staging.py \
+            --source-root . --original-artifacts archive-input \
+            --git-commit-file archive-commit.txt \
+            --runner-env-file archive-python-runner-pip-freeze.txt \
+            --output-dir results/v650-archive
+      - name: Re-verify every ZIP member against included source checksum manifest
+        run: |
+          python scripts/create_cmip6_v650_archive_staging.py \
+            --verify-only results/v650-archive/E1_v650_submission_reproducibility_STAGING_NOT_DOI.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v650-not-permanent-DOI-staging-reproducibility-archive
+          path: results/v650-archive/
+          retention-days: 60
+          if-no-files-found: error

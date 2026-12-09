@@ -1,0 +1,92 @@
+name: E1 v6.40 twelve-arm real Historical five-day event sensitivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v640_multiseed_historical_fiveday.py'
+      - 'tests/test_cmip6_v640_multiseed_historical_fiveday.py'
+      - '.github/workflows/e1-cmip6-v640-multiseed-historical-fiveday.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  new-twelve-arm-Historical-five-day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install source decoders and CPU PyTorch
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+          python -m pip install 'torch>=2.2,<3' --index-url https://download.pytorch.org/whl/cpu
+      - name: Test twelve-arm manifest and pooled event-rate denominators
+        run: python -m pytest -q tests/test_cmip6_v640_multiseed_historical_fiveday.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v617-two-GCM-frozen-Historical-monthly-train-P95-5day-event-runs-NO-SSP
+          run-id: 47904584033
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v617
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v639-twoGCM-three-seed-two-budget-Historical-training-checkpoints-NO-SSP
+          run-id: 48383106380
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v639
+      - name: Run 12 original-checkpoint 2005-2014 five-day rollouts, all seeds and epochs
+        run: |
+          python -m scripts.evaluate_cmip6_v640_multiseed_historical_fiveday \
+            --v603 original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604 original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v611 original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v617 original/v617/v617_two_GCM_Historical_JJA_frozen_P95_5day_event_runs_ONLY.json \
+            --v639 original/v639/v639_new_Historical_multiseed_epoch_budget_one_step_diagnostics_NO_SSP.json \
+            --checkpoint-dir original/v639 \
+            --output-dir results/v640
+      - name: Verify all 120 year-arm original Historical rows and no SSP/1970s access
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v640/v640_new_12arm_Historical_2005_2014_five_day_FNO_event_metrics_NOT_BLIND.json').read_text())
+          assert d['predeclared_arms']==12
+          assert len(d['arm_summaries'])==12
+          assert len(d['annual_results'])==120
+          assert d['1970s_assessment_temperature_chunks_read']==0
+          assert d['future_SSP_temperature_chunks_read']==0
+          assert d['prospective_SSP_validation_established'] is False
+          assert d['posthoc_seed_selection_performed'] is False
+          print('PASS: 12-arm Historical 2005-2014 five-day event outcomes; no 1970s SSP')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v640-12arm-five-day-Historical-event-Recall-FPR-EXPLORATORY-NO-SSP
+          path: results/v640/
+          retention-days: 60
+          if-no-files-found: error

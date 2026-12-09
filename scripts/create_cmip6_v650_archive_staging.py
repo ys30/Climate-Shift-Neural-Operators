@@ -43,6 +43,23 @@ def collect(source:Path,original:Path,commit_file:Path,env_file:Path):
             if p.is_symlink():raise ValueError("Symlink in original archive")
             rel=p.relative_to(folder).as_posix()
             paths["original_actions_artifacts/"+x+"/"+rel]=p.read_bytes()
+    # Verify authentic original v6.13 primary model bytes against the immutable
+    # successful training manifest BEFORE accepting them into this staging ZIP.
+    primary=original/"v613-primary-checkpoints"
+    manifest_path=primary/"v613_full_1980_2004_Historical_JJA_FNO_twoGCM_2005_2014_validation.json"
+    if not manifest_path.is_file():
+        raise ValueError("Original primary v613 training manifest absent")
+    original_m=json.loads(manifest_path.read_bytes())
+    if (original_m.get("all_70_original_full_Historical_JJA_years_used") is not True
+        or original_m.get("fixed_v612_architecture_optimizer_epochs_seed") is not True
+        or original_m.get("SSP_future_TAS_chunks_read")!=0
+        or len(original_m.get("GCM_results",[]))!=2
+        or {x["GCM"] for x in original_m["GCM_results"]}!={"CESM2","CNRM-CM6-1"}):
+        raise ValueError("Original primary v613 scientific status changed")
+    for record in original_m["GCM_results"]:
+        cp=primary/record["checkpoint_file"]
+        if not cp.is_file() or cp.is_symlink() or digest(cp.read_bytes())!=record["checkpoint_SHA256"]:
+            raise ValueError("Original primary checkpoint SHA256 mismatch")
     paths["reproduction/checked_out_git_commit.txt"]=commit_file.read_bytes()
     paths["reproduction/CI_runner_pip_freeze_NOT_a_lockfile.txt"]=env_file.read_bytes()
     return paths
@@ -67,7 +84,7 @@ def create(source,original,commit,env,output):
       "v639_training_sensitivity_checkpoints_separately_included":True,
       "original_1970s_archive_output_included":True,
       "original_v613_primary_checkpoint_run":47878039126,
-      "original_v613_source_checkpoint_SHA256_requires_manifest_cross_check":True,
+      "original_v613_primary_checkpoint_sha256_matches_original_train_manifest":True,
       "full_original_climate_temperature_arrays_NOT_included":True,
       "independent_2060s_SSP_validation":False,
       "earlier_Historical_assessment_not_blind":True,
@@ -75,7 +92,7 @@ def create(source,original,commit,env,output):
         "v638":48376259566,"v650":48408505747,
         "v613":47878039126,"v639":48383106380,
         "v647":48394039140,"v648":48395431493},
-      "known_open_gates":["permanent independent DOI","independent v6.13 checkpoint fingerprint audit",
+      "known_open_gates":["permanent independent DOI",
         "original source TAS access/terms","complete references and author declarations",
         "forward-time validation for any future generalization claim"],
       "file_count":len(checks),"files":checks}

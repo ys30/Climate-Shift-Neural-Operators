@@ -44,6 +44,12 @@ jobs:
           path: archive-input/v650-alert-counts
       - uses: actions/download-artifact@v4
         with:
+          name: e1-v613-two-GCM-full-1980-2004-Historical-JJA-FNO-2005-2014-validation-NO-SSP
+          run-id: 47878039126
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: archive-input/v613-primary-checkpoints
+      - uses: actions/download-artifact@v4
+        with:
           name: e1-v639-twoGCM-three-seed-two-budget-Historical-training-checkpoints-NO-SSP
           run-id: 48383106380
           github-token: ${{ secrets.GITHUB_TOKEN }}

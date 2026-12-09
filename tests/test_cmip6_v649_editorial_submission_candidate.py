@@ -18,7 +18,7 @@ def test_primary_original_numbers_and_splits_are_preserved():
     assert s.count("## 4. Discussion")==1
     assert s.count("## 5. Conclusions")==1
     assert s.index("## 3. Results")<s.index("## 4. Discussion")<s.index("## 5. Conclusions")
-    assert s.count("### 3.4 Separate exploratory") == 1
+    assert s.count("### 3.5 Separate exploratory") == 1
     assert len(s)<25000
 
 def test_supplement_not_misrepresented_as_primary_evidence():
@@ -39,6 +39,10 @@ def test_no_fake_submission_or_unverified_reference_completeness():
                 "openreview.net/forum?id=c8P9NQVtmnO"):
         assert doi in s
     assert "bibliography not yet comprehensive" in s
+    for n in ("36,994","25,091","0.98430","1.12657",
+              "3c19e0dba09c223ba29831f516250fc71af63c37cc68b80b41e0ea04dd87c9f5",
+              "48398187772","### 3.1 Original 1970s event-class prevalence"):
+        assert n in s
     for claim in ("MAJOR REVISION","HOLD FORMAL SUBMISSION",
                   "81/84","1970–1979 predates","event prevalence",
                   "GitHub Actions binary artifacts"):

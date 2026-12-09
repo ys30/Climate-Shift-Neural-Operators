@@ -1,0 +1,66 @@
+name: E1 v6.50 original source 1970s predicted positives and alert rates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v650_original_1970s_alert_counts.py'
+      - 'tests/test_cmip6_v650_original_1970s_alert_counts.py'
+      - '.github/workflows/e1-cmip6-v650-original-alert-counts.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-authenticated-original-alert-counts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Unit-test source replay fail-closed
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v650_original_1970s_alert_counts.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v626-two-GCM-1970s-original-selected-offset-FNO-assessment-NO-SSP
+          run-id: 48112916699
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v626
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v627-two-GCM-frozen-1970s-internal-event-paired-year-BOOTSTRAP-NOT-BLIND
+          run-id: 48113724766
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v627
+      - name: Reproduce original 20-year source archive and alert denominators
+        run: |
+          python -m scripts.audit_cmip6_v650_original_1970s_alert_counts \
+            --v626 original/v626/v626_two_GCM_frozen_1970s_only_selected_offset_event_assessment_NOT_BLIND.json \
+            --v627 original/v627/v627_two_GCM_1970s_internal_assessment_10k_paired_year_CI_NOT_BLIND.json \
+            --output-dir results/v650
+      - name: Verify no new target and exactly two source GCM totals
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path('results/v650/v650_1970s_source_alert_counts_sha256.json').read_text())
+          assert x['source_original_statistical_bootstrap_replayed'] is True
+          assert x['future_SSP_TAS_chunks_read']==0
+          assert x['new_training_or_inference'] is False
+          assert len(x['original_per_GCM_counts'])==2
+          assert len(x['original_20_annual_counts'])==20
+          for row in x['original_per_GCM_counts']:
+              for model in ('FNO','Persistence'):
+                  assert row[model+'_predicted_positive']==row[model+'_TP']+row[model+'_FP']
+                  assert row[model+'_TP']+row[model+'_FN']==row['original_truth_event_positive']
+          print('PASS exact 1970s original source predicted-positive rate audit')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v650-1970s-authentic-predicted-positive-alert-counts-NO-SSP
+          path: results/v650/
+          retention-days: 60
+          if-no-files-found: error

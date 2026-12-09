@@ -1,0 +1,58 @@
+name: E1 v6.45 authenticated 600 lead P95 margins and paired-year event recall
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v645_lead_event_margin.py'
+      - 'tests/test_cmip6_v645_lead_event_margin.py'
+      - '.github/workflows/e1-cmip6-v645-lead-margin-yearpaired.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-lead-margin-600:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test 600 source lead rows and no data leakage
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v645_lead_event_margin.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v644-600-original-Historical-per-lead-event-misses-and-P95-margins-NO-SSP
+          run-id: 48386880675
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v644
+      - name: Replay all original lead confusions and run joint whole-year paired Bootstrap
+        run: |
+          python -m scripts.audit_cmip6_v645_lead_event_margin \
+            --v644 original/v644/v644_source_verified_600_lead_event_miss_threshold.json \
+            --output-dir results/v645
+      - name: Verify source-provenance and tables
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v645/v645_original_600row_lead_event_margin_audit.json').read_text())
+          assert d['source_full_600_rows_reverified'] is True
+          assert d['bootstrap_reps']==10000
+          assert len(d['lead_by_arm'])==60
+          assert len(d['margin_by_arm'])==48
+          assert len(d['annual_lead_discordance'])==600
+          assert d['no_1970s_TAS_read'] is True
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['causal_mechanism_established'] is False
+          print('PASS authenticated 600 annual arm/lead records, 60 CI, 48 P95 margin bins')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v645-original-600-lead-pairedyear-CI-P95-margins-NO-SSP
+          path: results/v645/
+          retention-days: 60
+          if-no-files-found: error

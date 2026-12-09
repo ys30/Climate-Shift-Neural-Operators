@@ -1,0 +1,65 @@
+name: E1 v6.30 archived SSP time-readiness versus independent-source gate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v630_reconcile_archived_source_gate.py'
+      - 'tests/test_cmip6_v630_reconcile_archived_source_gate.py'
+      - '.github/workflows/e1-cmip6-v630-archive-source-gate-reconciliation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile-no-tas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Source-only strict regression tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v630_reconcile_archived_source_gate.py
+      - name: Download original v6.05 metadata-derived archive (not SSP TAS)
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v605-three-new-GCM-native-temporal-grid-SOURCE-READINESS-NOT-TAS-VERIFIED
+          run-id: 47740436771
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v605
+      - name: Download original v6.29 freeze gate (not SSP TAS)
+        uses: actions/download-artifact@v4
+        with:
+          name: e1-v629-frozen-protocol-no-SSP-TAS-source-blocked
+          run-id: 48353260293
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v629
+      - name: Reconcile exact archived source evidence and policy, no projected TAS
+        run: |
+          python -m scripts.audit_cmip6_v630_reconcile_archived_source_gate \
+            --v605 original/v605/v605_original_source_Historical_SSP_readiness_NOT_TAS_VERIFIED.json \
+            --v629 original/v629/ssp_source_freeze_gate.json \
+            --output-dir results/v630
+      - name: Gate must block future test and report 2 metadata-ready only
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("results/v630/v630_two_GCM_2060s_source_audit_gate_NOT_FUTURE_EVALUATION.json")
+          d=json.loads(p.read_text())
+          assert d["number_timeline_ready"]==2
+          assert d["number_independently_prospective_ready"]==0
+          assert d["future_ssp_tas_chunk_reads"]==0
+          assert d["new_SSP_skill_established"] is False
+          assert d["future_data_download_authorized"] is False
+          print("PASS: 2 timeline-ready, 0 approved for prospective SSP evaluation")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v630-archived-two-GCM-SSP-time-ready-source-gate-BLOCKED
+          path: results/v630/
+          retention-days: 60
+          if-no-files-found: error

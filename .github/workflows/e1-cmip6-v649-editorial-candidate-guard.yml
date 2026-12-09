@@ -1,0 +1,24 @@
+name: E1 v6.49 editorial main paper supplement and review integrity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'manuscript/CLIMATE_SHIFT_FNO_HISTORICAL_PRIMARY_V649_SUBMISSION_CANDIDATE_2026-12-09.md'
+      - 'manuscript/CLIMATE_SHIFT_FNO_HISTORICAL_SUPPLEMENT_V649_2026-12-09.md'
+      - 'docs/E1_V649_THIRD_SIMULATED_PEER_REVIEW_AND_SUBMISSION_DECISION_2026-12-09.md'
+      - 'tests/test_cmip6_v649_editorial_submission_candidate.py'
+      - '.github/workflows/e1-cmip6-v649-editorial-candidate-guard.yml'
+permissions:
+  contents: read
+jobs:
+  editorial-and-evidence-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_cmip6_v637_historical_primary_editorial_candidate.py tests/test_cmip6_v649_editorial_submission_candidate.py

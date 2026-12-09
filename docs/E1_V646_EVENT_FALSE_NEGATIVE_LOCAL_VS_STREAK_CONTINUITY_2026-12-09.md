@@ -18,6 +18,25 @@ The source-verified v6.45 five-lead exploratory Historical cohort recorded quali
 
 Source program: `scripts/evaluate_cmip6_v646_event_fn_partition.py`, tests `tests/test_cmip6_v646_event_fn_partition.py`, and [GitHub v6.46 CI run #48388303538](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48388303538).
 
+## Verified actual results (completed source-locked v6.46 CI)
+
+The original [v6.46 600 lead/source inference run #48388303538](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48388303538) and independent [source-count replay and calendar-year paired bootstrap #48388731798](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48388731798) both **SUCCEEDED**. The original 600-lead source artifact is #16328185130, `e1-v646-original-600-Historical-FN-below-vs-short-run-NO-SSP`.
+
+Exactly **12/12 configurations** reproduced the original source FN counts and partitioned all misses, including the P95 margin sub-bins. Between **91.41%–92.52%** of CESM2 event FNs and **92.73%–93.52%** of CNRM-CM6-1 FNs were *same-day forecast TAS at or below P95*. Conversely, only **7.48%–8.59%** of CESM2 FNs and **6.48%–7.27%** of CNRM-CM6-1 FNs were *same-day forecast TAS strictly above P95, but predicted hot streak length 1 or 2*.
+
+Example source-checkpoint breakdown:
+
+| GCM, seed, epochs | Original FNO FN | Same-day TAS ≤ P95 | Same-day TAS > P95 but 1–2 day streak | Run-break fraction |
+|---|---:|---:|---:|---:|
+| CESM2, 11, 2 | 131,417 | 121,025 | 10,392 | 7.9077% |
+| CESM2, 11, 6 | 134,742 | 124,667 | 10,075 | 7.4773% |
+| CNRM-CM6-1, 11, 2 | 65,046 | 60,832 | 4,214 | 6.4785% |
+| CNRM-CM6-1, 11, 6 | 61,606 | 57,524 | 4,082 | 6.6260% |
+
+The independent source replay also exported `S12_12arm_FN_decomposition.csv`, `S13_60armlead_FN_decomposition.csv`, `S14_48armmargin_FN_decomposition.csv` and an original-source SHA-fingerprinted summary JSON with 10,000 year-paired descriptive bootstrap intervals. The Historical-first manuscript now includes an explicit v6.46 Supplementary Results subsection, while retaining the original 1970s study as the primary cohort.
+
+**Scientific correction:** Preliminary concern that FNO missed many hot-event days primarily because its *forecast exceeded P95 on the missed day but the predicted run was too short* is **not supported as the dominant mechanism** in this experiment. The proximal reason is mostly the forecast temperature being at/below P95 at the missed day. This does **not** establish that the network is generally too cold or smoother; predicted warming relative to P95 and signed bias conditional on truth-positive days need direct independent assessment.
+
 ## Science and uncertainty
 
 This is *not* an independent 1970s replication, an uninspected calendar holdout, a prospective 2060s SSP test, or an experiment that changes model parameters. All 2005–2014 Historical target data have been previously inspected. Overlapping launch windows, spatial units and shared model years cannot be treated as independent samples. Six FNO configurations per GCM are fixed arms, not six independently sampled GCMs. Disjoint miss classification may help diagnose whether an event fails by **single-day forecast level** or by **forecast streak continuity conditional on single-day exceedance**; it does not establish which causes all differences in downstream risk or forecasting utility. No pretest claims on the proportions of A/B are permissible until original CI completes.

@@ -1,0 +1,129 @@
+name: E1 v6.47 authenticated conditional extreme-event temperature bias and P95 margin
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/evaluate_cmip6_v647_conditional_event_temperature_bias.py'
+      - 'tests/test_cmip6_v647_conditional_event_temperature_bias.py'
+      - '.github/workflows/e1-cmip6-v647-conditional-event-bias.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-Historical-600-row-conditional-event:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      PYTHONPATH: ${{ github.workspace }}/src:${{ github.workspace }}
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original source decoders and CPU PyTorch
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11,<0.17' pytest
+          python -m pip install 'torch>=2.2,<3' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pytest -q tests/test_cmip6_v647_conditional_event_temperature_bias.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v604-ACCESS-CESM2-CNRM-2060s-native-TIME-ONLY-no-TAS-chunks
+          run-id: 47702157247
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v604
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v617-two-GCM-frozen-Historical-monthly-train-P95-5day-event-runs-NO-SSP
+          run-id: 47904584033
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v617
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v639-twoGCM-three-seed-two-budget-Historical-training-checkpoints-NO-SSP
+          run-id: 48383106380
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v639
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v640-12arm-five-day-Historical-event-Recall-FPR-EXPLORATORY-NO-SSP
+          run-id: 48384057086
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v640
+      - name: Reconstruct 12 source-locked Historical models and compute conditional event bias
+        run: |
+          python -m scripts.evaluate_cmip6_v647_conditional_event_temperature_bias \
+            --v603 original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v604 original/v604/v604_three_GCM_native_daily_TIME_COORDINATES_ONLY.json \
+            --v611 original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v617 original/v617/v617_two_GCM_Historical_JJA_frozen_P95_5day_event_runs_ONLY.json \
+            --v639 original/v639/v639_new_Historical_multiseed_epoch_budget_one_step_diagnostics_NO_SSP.json \
+            --v640 original/v640/v640_new_12arm_Historical_2005_2014_five_day_FNO_event_metrics_NOT_BLIND.json \
+            --checkpoint-dir original/v639 \
+            --output-dir results/v647
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v646-original-600-Historical-FN-below-vs-short-run-NO-SSP
+          run-id: 48388303538
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v646
+      - name: Exact reconciliation of all original v6.46 lead-level data
+        run: |
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          a=json.loads(Path("original/v646/v646_source_verified_600_lead_FN_decomposition.json").read_text())
+          b=json.loads(Path("results/v647/v647_source_verified_600_lead_conditional_event_diagnostics.json").read_text())
+          assert len(a["rows"])==len(b["rows"])==600
+          for old,new in zip(a["rows"],b["rows"]):
+              for key,value in old.items():
+                  assert key in new, key
+                  assert value==new[key], (key,value,new[key])
+              assert new["cond_event_count"]==new["truth_event_positive"]
+              assert new["cond_FN_count"]==new["FNO_FN"]
+              assert new["cond_FN_below_count"]+new["cond_FN_run_break_count"]==new["FNO_FN"]
+              for key,val in new.items():
+                  if key.startswith("cond_") and isinstance(val,float):
+                      assert math.isfinite(val),key
+          assert b["future_SSP_TAS_chunks_read"]==0
+          print("PASS exact original 600-row v6.46 confusion/margin/lead/RMSE replay")
+          PY
+      - name: Verify 600 source-count FN partitions and conditional temperature statistics
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v647/v647_source_verified_600_lead_conditional_event_diagnostics.json').read_text())
+          assert d['number_annual_lead_rows']==600 and len(d['rows'])==600
+          assert d['all_original_FNO_FN_partitioned'] is True
+          assert d['conditional_event_and_FN_temperature_sums'] is True
+          assert d['conditioned_on_truth_qualified_3day_event'] is True
+          assert d['per_year_lead_confusion_and_aggregate_RMSE_reproduce_v640'] is True
+          assert d['same_day_hot_but_nonqualifying_run_length_1_or_2'] is True
+          assert d['original_1970s_assessment_TAS_chunks_read']==0
+          assert d['future_SSP_TAS_chunks_read']==0
+          for r in d['rows']:
+            assert r['FNO_FN']==r['FNO_FN_same_day_at_or_below_P95']+r['FNO_FN_same_day_above_P95_run_break']
+            assert r['FNO_FN_same_day_above_P95_run_break']==r['FNO_FN_run_break_streak_length_1']+r['FNO_FN_run_break_streak_length_2']
+          print('PASS: 600 original source-verified lead/conditioned-temperature rows')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v647-original-600-Historical-conditional-event-bias-NO-SSP
+          path: results/v647/
+          retention-days: 60
+          if-no-files-found: error

@@ -1,0 +1,59 @@
+name: E1 v6.42 joint paired-year bootstrap twelve Historical FNO arms
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/analyze_cmip6_v642_yearpaired_multiseed_uncertainty.py'
+      - 'tests/test_cmip6_v642_yearpaired_multiseed_uncertainty.py'
+      - '.github/workflows/e1-cmip6-v642-yearpaired-multiseed-ci.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  authentic-twelve-arm-uncertainty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies and strict reproducibility tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v642_yearpaired_multiseed_uncertainty.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v640-12arm-five-day-Historical-event-Recall-FPR-EXPLORATORY-NO-SSP
+          run-id: 48384057086
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v640
+      - name: Exact source replay and ten-thousand joint paired-year block bootstrap
+        run: |
+          python -m scripts.analyze_cmip6_v642_yearpaired_multiseed_uncertainty \
+            --v640 original/v640/v640_new_12arm_Historical_2005_2014_five_day_FNO_event_metrics_NOT_BLIND.json \
+            --output-dir results/v642
+      - name: Verify all 12 intervals and distinct seed/budget contrasts
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v642/v642_real_Historical_yearpaired_12arm_uncertainty.json')
+          d=json.loads(p.read_text())
+          assert d['status']=='v642_AUTHENTIC_2005_2014_HISTORICAL_YEARPAIRED_SEED_BUDGET_UNCERTAINTY_NOT_BLIND'
+          assert d['bootstrap_replicates']==10000
+          assert len(d['per_arm'])==12 and len(d['within_seed_epoch_contrasts'])==6
+          assert len(d['fixed_three_seed_ranges'])==4
+          assert d['source_original_v641_all_counts_replayed'] is True
+          assert d['1970s_original_assessment_read'] is False
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['new_prospective_climate_skill_established'] is False
+          print('PASS 12 year-block CI, 6 paired epoch CI, 4 fixed-seed ranges')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v642-12arm-source-authenticated-yearpaired-bootstrap-NOT-BLIND-NO-SSP
+          path: results/v642/
+          retention-days: 60
+          if-no-files-found: error

@@ -87,7 +87,39 @@ The frozen-selected 1970s assessment is **internal Historical retrospective tran
 
 **Detection–false alarm trade-off.** Lower FNO FPR and Recall in both GCMs suggest that the chosen event operating point is conservative in the narrow evaluated metric sense. That result should not be treated as evidence of a causal smoothing mechanism: evaluating smoothing would require additional temporal-spectrum, forecast-bias, exceedance-margin and full-episode continuity analyses. Changing the offset or event policy may alter the relative metrics but must be selected without inspecting the evaluation targets.
 
-**Important constraints.** Event prevalence and class imbalance can vary substantially across GCMs and summers, so pooled Precision must be interpreted alongside the observed-event positive fraction and the number of predicted event-positive units. A dedicated original-source archived-count audit (v6.38) is being added for those denominators; until that CI is verified, no new prevalence numbers are claimed here. Original coarse-cell averaging reduces spatial-detail information; FNO architecture and computational training effort were intentionally limited. Two source GCMs are not independent samples of the broad climate-model family. Overlapping forecast windows yield dependent confusion contributions. The year-paired bootstrap does not account for between-year serial correlations, checkpoint uncertainty or multiple-metric inference. The two FNOs use only one fixed seed and two training epochs each; neither architectural robustness nor seed stability can be inferred. Moreover, the older Historical assessment predates training, so extrapolation to future warming cannot be established by temporal chronology alone. The study uses source-GCM-simulated TAS, not observed extreme-temperature risk. Neither the 2040/2050 exploratory SSP source conditions nor the untouched 2060s SSP candidates have been promoted to a blind future out-of-distribution test.
+**Important constraints.** Event prevalence and class imbalance can vary substantially across GCMs and summers, so pooled Precision must be interpreted alongside the observed-event positive fraction and the number of predicted event-positive units. The original-source archived-count audit (v6.38) passed and provides the year-level event-positive denominators. Exact new prevalence estimates are not reproduced here; the permanent source artifact should accompany submission. Original coarse-cell averaging reduces spatial-detail information; FNO architecture and computational training effort were intentionally limited. Two source GCMs are not independent samples of the broad climate-model family. Overlapping forecast windows yield dependent confusion contributions. The year-paired bootstrap does not account for between-year serial correlations, checkpoint uncertainty or multiple-metric inference. The original v6.13 Historical-primary checkpoints use one fixed seed and two epochs; the separate v6.39–v6.42 sensitivity assessment shows lower FNO Recall across three seeds and two epoch budgets in the previously inspected 2005–2014 cohort, but does not establish architectural or prospective robustness. Moreover, the older Historical assessment predates training, so extrapolation to future warming cannot be established by temporal chronology alone. The study uses source-GCM-simulated TAS, not observed extreme-temperature risk. Neither the 2040/2050 exploratory SSP source conditions nor the untouched 2060s SSP candidates have been promoted to a blind future out-of-distribution test.
+
+## Supplementary Results: training-seed and epoch-budget sensitivity on 2005–2014 Historical (v6.39–v6.42)
+
+**Distinct model/target cohort.** To assess whether the original seed-11, two-epoch FNO event-detection deficit reflected a single training run, we trained **twelve additional FNO checkpoints** using the same 1980–2004 Historical-only training windows and architecture: two GCMs × three fixed seeds (11, 23, 37) × two predeclared training budgets (2 and 6 epochs). We then evaluated all twelve checkpoints on the **2005–2014 Historical summers** previously used for technical validation, applying the original training-only monthly P95, 87 five-day recursive launch windows/year, no teacher forcing, the same-origin Persistence target and a fixed zero-K forecast offset. This 2005–2014 cohort was already inspected and **is not an independent blind assessment**. The additional checkpoints and target years differ from the original v6.26/v6.27 **1970–1979** results, so the two cohorts and their confidence intervals **must not be combined**.
+
+**Supplementary Table S3.** Frozen FNO minus Persistence extreme-hot-event Recall, percentage points, in 2005–2014 Historical. Intervals use 10,000 paired resamples of ten complete calendar years **within each GCM**. Negative values indicate lower FNO event Recall than same-origin Persistence.
+
+| GCM | Seed | 2 epochs: ΔRecall [95% year-paired CI] (pp) | 6 epochs: ΔRecall [95% year-paired CI] (pp) |
+|---|---:|---|---|
+| CESM2 | 11 | −13.51 [−15.98, −11.28] | −14.86 [−16.06, −13.86] |
+| CESM2 | 23 | −18.12 [−19.76, −16.59] | −21.16 [−23.53, −18.86] |
+| CESM2 | 37 | −20.05 [−21.62, −18.56] | −12.47 [−14.39, −10.64] |
+| CNRM-CM6-1 | 11 | −16.55 [−17.83, −15.03] | −13.27 [−15.39, −11.24] |
+| CNRM-CM6-1 | 23 | −16.23 [−17.42, −14.84] | −15.94 [−18.28, −13.59] |
+| CNRM-CM6-1 | 37 | −20.04 [−21.94, −18.31] | −15.57 [−17.61, −13.73] |
+
+All twelve FNO configurations had lower pooled Recall and lower false-positive rate than matched Persistence; in each configuration FNO Recall was lower in all ten constituent summers. The 12 intervals all exclude zero under the **specified, descriptive year-exchangeability bootstrap**, but this does not imply 120 independent replicates or population-wide significance. The FNO–Persistence Recall gaps were **−12.47 to −21.16 pp in CESM2** and **−13.27 to −20.04 pp in CNRM-CM6-1** across the six new configurations.
+
+**Supplementary Table S4.** Within-seed training-budget contrast: the change in FNO-minus-Persistence Recall gap when increasing training from 2 to 6 epochs, using *the same reselected calendar years in all arms of a GCM*.
+
+| GCM | Seed | 6 − 2 epochs, gap change (pp) | Paired-year 95% CI (pp) |
+|---|---:|---:|---|
+| CESM2 | 11 | −1.34 | [−3.04, +0.65] |
+| CESM2 | 23 | −3.04 | [−5.27, −0.42] |
+| CESM2 | 37 | +7.58 | [+5.87, +9.18] |
+| CNRM-CM6-1 | 11 | +3.28 | [+1.89, +4.57] |
+| CNRM-CM6-1 | 23 | +0.29 | [−1.46, +1.98] |
+| CNRM-CM6-1 | 37 | +4.47 | [+2.51, +6.22] |
+
+Increasing epochs did **not** consistently improve event Recall: the paired change was negative for CESM2 seeds 11 and 23, positive for CESM2 seed 37 and all three CNRM seeds. These fixed-seed/epoch contrasts must not be interpreted as a random-effects estimate over seeds or an optimized training-budget comparison. The 10-year paired-bootstrap bounds do not account for interannual serial correlation, multiple contrasts, initialization population uncertainty or cross-GCM inference. Furthermore, reduced Recall with reduced FPR remains an operating-point trade-off rather than universal proof of FNO inferiority.
+
+**Source verification:** v6.39 [actual original-source multi-seed training](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48383106380), v6.40 [five-day temperature inference and original counts](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48384057086), v6.41 [all 120 annual source-count and matched-Persistence audits](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48385091637), and v6.42 [10,000 paired-year bootstraps](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48385531488). Source v6.40 archived JSON SHA256: `4f4485031b7e64814f930794db489bd8e2e58b75f1fd2fd3ba192cbd5f82c38d`. **No 1970s assessment TAS or prospective SSP target temperature was opened in v6.39–v6.42.**
 
 ## 5. Conclusions
 

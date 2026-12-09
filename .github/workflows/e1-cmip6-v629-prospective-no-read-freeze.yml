@@ -1,0 +1,44 @@
+name: E1 v6.29 prospective SSP source-free freeze gate
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/freeze_cmip6_v629_prospective_ssp_gate.py'
+      - 'tests/test_cmip6_v629_prospective_ssp_gate.py'
+      - 'data/metadata/v601_new_SSP_untouched_source_candidates.json'
+      - 'docs/E1_V628_HISTORICAL_HOLDOUT_MANUSCRIPT_SYNTHESIS_AND_PRE_SSP_FREEZE_2026-12-08.md'
+      - '.github/workflows/e1-cmip6-v629-prospective-no-read-freeze.yml'
+permissions:
+  contents: read
+jobs:
+  prospective-source-freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimal tests
+        run: python -m pip install pytest
+      - name: Run strict negative-control gate tests
+        run: python -m pytest -q tests/test_cmip6_v629_prospective_ssp_gate.py
+      - name: Record source-free frozen protocol and blocked source readiness
+        run: |
+          python -m scripts.freeze_cmip6_v629_prospective_ssp_gate --output results/v629/ssp_source_freeze_gate.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v629/ssp_source_freeze_gate.json').read_text())
+          assert d['status']=='BLOCKED_NO_NEW_UNINSPECTED_PAIRED_SSP_SOURCE'
+          assert d['future_ssp_temperature_arrays_read']==0
+          assert d['independent_prospective_validation_established'] is False
+          print('PASS: gate is blocked; no new SSP TAS or prospective outcome claimed')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v629-frozen-protocol-no-SSP-TAS-source-blocked
+          path: results/v629/ssp_source_freeze_gate.json
+          retention-days: 60
+          if-no-files-found: error

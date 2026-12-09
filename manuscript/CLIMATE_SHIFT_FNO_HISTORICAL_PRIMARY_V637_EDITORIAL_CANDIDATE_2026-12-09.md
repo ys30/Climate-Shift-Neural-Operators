@@ -201,6 +201,28 @@ Conditioning further on **FNO-selected false negatives** gives more negative FNO
 
 **Reproducibility:** [v6.47 original model inference and exact count validation #48393811220](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48393811220); [v6.47 source-replayed conditional temperature sums and paired-year intervals #48394039140](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48394039140). Supplementary archives: `S15_conditional_event_bias_12arms.csv`, `S16_conditional_event_bias_5leads.csv`, and `S17_conditional_event_bias_P95_margins.csv`. No 1970s original assessment TAS or future SSP target TAS was read, and no model was retrained.
 
+## Supplementary Results: editorial figures and lead-dependent event-day underprediction (v6.48)
+
+**Source-authenticated publication figure package, separate from the original 1970s Historical-primary cohort.** Based exclusively on the successfully archived v6.47 statistical summary of previously inspected 2005–2014 Historical data, we generated **Figure 2** (five-lead conditional event-day signed temperature bias) and **Figure 3** (conditional bias stratified by observed target-day temperature above training-only monthly P95). Both show CESM2 and CNRM-CM6-1 separately, preserve the six fixed FNO initialization/training-budget trajectories, and show one common-source Persistence comparator. They do not imply six independent climate-model realizations or new forward-chronological validation.
+
+**Supplementary Table S18.** Mean forecast-minus-reference temperature bias (K) conditional on the identical truth-qualified persistent-hot-event-day/cell sample, with FNO min–max across six fixed seed/epoch arms and a single source-matched Persistence value for each GCM/lead.
+
+| Forecast lead | CESM2 FNO bias range (K) | CESM2 Persistence bias (K) | CNRM-CM6-1 FNO bias range (K) | CNRM-CM6-1 Persistence bias (K) |
+|---|---|---:|---|---:|
+| Day 1 | −0.595 to −0.529 | −0.401 | −0.663 to −0.591 | −0.463 |
+| Day 2 | −1.106 to −0.983 | −0.789 | −1.255 to −1.127 | −0.912 |
+| Day 3 | −1.398 to −1.233 | −0.991 | −1.590 to −1.417 | −1.141 |
+| Day 4 | −1.575 to −1.387 | −1.129 | −1.777 to −1.619 | −1.309 |
+| Day 5 | −1.580 to −1.353 | −1.064 | −1.769 to −1.576 | −1.247 |
+
+All **60 GCM × seed × epoch × lead** FNO signed temperature biases were more negative than the corresponding same-event-mask Persistence biases. Conditional FNO underprediction increased in magnitude through later recursive leads, although the five-day sequence was not strictly monotonic in every individual model arm. Figure 3 additionally visualizes conditional errors by observed P95-margin class, **not** by predicted-temperature bins, thereby avoiding outcome-defined threshold groups. These are **descriptive** changes on overlapping forecast-origin windows and ten previously seen summers per source GCM, with model-specific values not independent across seeds.
+
+**Figure 2 caption.** *Conditional temperature bias by five-day forecast lead in two CMIP6 Historical sources, 2005–2014.* Each FNO trace corresponds to one of three fixed seeds and one of two fixed training budgets; dashed black line is same-origin Persistence on the identical truth-qualified event-day cohort. Negative bias means forecast temperature falls below reference temperature on true event days. This figure is **not** an overall-temperature or future SSP forecast-skill curve.
+
+**Figure 3 caption.** *Event-conditioned FNO and Persistence signed temperature bias by observed temperature above the training-only monthly-local P95 threshold.* Fixed source/arm traces, bins 0–0.5, 0.5–1, 1–2 and ≥2 K observed excess, and the same truth-qualified ≥3-day event criterion. These differences do not identify a specific neural smoothing or causal mechanism.
+
+**Source figures and manifest:** [v6.48 original-source publication figure CI #48395431493](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48395431493), artifact `e1-v648-source-authenticated-conditional-event-bias-publication-PNG-SVG-NO-SSP`, `Fig2_event_day_bias_by_forecast_lead.png/.svg`, `Fig3_event_day_bias_by_P95_intensity.png/.svg` and SHA256 source manifest `v648_source_verified_figure_manifest.json`. The plot input was independently audited v6.47 Historical data; **no new weather TAS, 1970s primary target outcomes or prospective SSP target arrays were read**.
+
 ## 5. Conclusions
 
 For frozen, historically trained coarse-grid FNOs evaluated on earlier simulated Historical summers, the 1960s-selected zero-K policy resulted in lower Recall and lower false-positive rate than same-origin Persistence in CESM2 and CNRM-CM6-1. The original within-GCM 1970s estimates were reproducible from authenticated archived confusion results, with all ten paired summers per model showing lower FNO Recall. This is a **negative retrospective event-fidelity benchmark**, not a measured 2060s climate-change effect, proof of model smoothing or a claim of universal neural-operator failure. The central practical implication is that persistent-event Recall, Precision and FPR merit explicit reporting beside temperature-error metrics.

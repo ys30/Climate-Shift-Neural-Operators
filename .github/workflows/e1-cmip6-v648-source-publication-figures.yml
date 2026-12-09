@@ -1,0 +1,58 @@
+name: E1 v6.48 original source publication lead intensity figures
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/plot_cmip6_v648_conditional_event_bias_figures.py'
+      - 'tests/test_cmip6_v648_publication_figure_source.py'
+      - '.github/workflows/e1-cmip6-v648-source-publication-figures.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-Historical-publication-figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install plot dependencies and source unit tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'matplotlib>=3.7,<4' pytest
+          python -m pytest -q tests/test_cmip6_v648_publication_figure_source.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v647-source-audited-conditional-event-temperature-bias-NO-SSP
+          run-id: 48394039140
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v647
+      - name: Recreate source-audited Historical event-day bias by lead and P95 margin
+        run: |
+          python -m scripts.plot_cmip6_v648_conditional_event_bias_figures \
+            --v647-summary original/v647/v647_authenticated_conditional_event_bias_summary.json \
+            --output-dir results/v648
+      - name: Verify two main figures and complete source event lead ranges
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('results/v648')
+          d=json.loads((root/'v648_source_verified_figure_manifest.json').read_text())
+          assert d['status']=='v648_VERIFIED_HISTORICAL_CONDITIONAL_BIAS_FIGURES_NONPROSPECTIVE'
+          assert len(d['lead_result_rows'])==10
+          assert d['future_SSP_TAS_read'] is False
+          assert d['historical_1970s_TAS_read'] is False
+          for f in d['figures']:
+              p=root/f
+              assert p.exists() and p.stat().st_size>10000, f
+          print('PASS two source-authenticated 2005–2014 figures and numeric source table')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v648-source-authenticated-conditional-event-bias-publication-PNG-SVG-NO-SSP
+          path: results/v648/
+          retention-days: 60
+          if-no-files-found: error

@@ -1,0 +1,41 @@
+name: E1 v6.31 synthetic-only future event scoring smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/smoke_cmip6_v631_synthetic_future_event_scoring.py'
+      - 'tests/test_cmip6_v631_synthetic_future_event_scoring.py'
+      - '.github/workflows/e1-cmip6-v631-synthetic-event-scoring-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-event-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install minimal testing dependencies
+        run: python -m pip install 'numpy>=1.24,<3' pytest
+      - name: Test strict threshold and event locality
+        run: python -m pytest -q tests/test_cmip6_v631_synthetic_future_event_scoring.py
+      - name: Run synthetic-only smoke
+        run: |
+          python -m scripts.smoke_cmip6_v631_synthetic_future_event_scoring --output results/v631/synthetic_five_day_event_smoke.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v631/synthetic_five_day_event_smoke.json').read_text())
+          assert d['status']=='v631_SYNTHETIC_ONLY_FROZEN_EVENT_SCORING_SMOKE'
+          assert d['actual_future_ssp_target_reads']==0
+          assert d['future_skill_established'] is False
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v631-SYNTHETIC-ONLY-five-day-event-smoke-NO-SSP
+          path: results/v631/
+          retention-days: 60
+          if-no-files-found: error

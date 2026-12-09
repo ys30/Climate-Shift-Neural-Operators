@@ -10,7 +10,7 @@ from pathlib import Path,PurePosixPath
 
 BUNDLE="E1_v650_submission_reproducibility_STAGING_NOT_DOI.zip"
 REQUIRED_ORIGINAL=("v626-original","v627-original","v638-prevalence",
-                   "v650-alert-counts","v639-checkpoints",
+                   "v650-alert-counts","v613-primary-checkpoints","v639-checkpoints",
                    "v647-conditional-bias","v648-publication-figures")
 SOURCE_PREFIXES=("src/","scripts/","tests/",".github/workflows/","manuscript/","docs/")
 FILES_EXPLICIT=("README.md","pyproject.toml","requirements.txt","setup.py",
@@ -63,16 +63,19 @@ def create(source,original,commit,env,output):
       "archive_type":"SHA256-verified staging bundle; not a persistent DOI or complete independent replay",
       "ci_runner_pip_freeze_is_not_a_dependency_lock":True,
       "source_code_included_as_git_tracked_files":True,
-      "source_models_are_v639_training_sensitivity_not_primary_v613_checkpoint_claim":True,
+      "v613_primary_Historical_frozen_checkpoints_included":True,
+      "v639_training_sensitivity_checkpoints_separately_included":True,
       "original_1970s_archive_output_included":True,
-      "original_v613_primary_training_checkpoints_NOT_verified_in_this_bundle":True,
+      "original_v613_primary_checkpoint_run":47878039126,
+      "original_v613_source_checkpoint_SHA256_requires_manifest_cross_check":True,
       "full_original_climate_temperature_arrays_NOT_included":True,
       "independent_2060s_SSP_validation":False,
       "earlier_Historical_assessment_not_blind":True,
       "source_artifact_runs":{"v626":48112916699,"v627":48113724766,
-        "v638":48376259566,"v650":48408505747,"v639":48383106380,
+        "v638":48376259566,"v650":48408505747,
+        "v613":47878039126,"v639":48383106380,
         "v647":48394039140,"v648":48395431493},
-      "known_open_gates":["permanent independent DOI","full primary v6.13 checkpoints",
+      "known_open_gates":["permanent independent DOI","independent v6.13 checkpoint fingerprint audit",
         "original source TAS access/terms","complete references and author declarations",
         "forward-time validation for any future generalization claim"],
       "file_count":len(checks),"files":checks}

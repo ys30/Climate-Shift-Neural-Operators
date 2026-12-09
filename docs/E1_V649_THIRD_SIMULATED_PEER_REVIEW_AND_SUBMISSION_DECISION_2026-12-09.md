@@ -66,6 +66,15 @@ A more focused and reproducible working manuscript has emerged, and v6.39–v6.4
 | Long-lived artifact archive + DOI + exact dependency snapshot | Ephemeral GitHub Actions artifacts | **OPEN** |
 | Journal-specific final declarations | Not specified | **OPEN** |
 
+## Post-review corrective action: original 1970s event prevalence closed, remaining alert counts open
+
+After the simulated third review, [original source CI #48398187772](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48398187772) successfully authenticated the v6.38 original 1970s event-class prevalence archive (SHA256 `3c19e0dba09c223ba29831f516250fc71af63c37cc68b80b41e0ea04dd87c9f5`). The revised main draft **Section 3.1** now reports the genuine original source scoring denominators:
+
+- CESM2: **36,994 event-positive / 3,758,400 scored units = 0.98430183%**; FNO 9,847 TP, Persistence 14,111 TP, **4,264 additional FNO missed event-day units**.
+- CNRM-CM6-1: **25,091 / 2,227,200 = 1.12657148%**; FNO 7,307 TP, Persistence 10,746 TP, **3,439 additional FNO misses**.
+
+This **closes the missing original event prevalence and positive denominator editorial item**. The full original predicted-positive alert counts, overlapping episode clustering, permanent data DOI, and the operating-point matching concern remain **OPEN**; no source-uncertified guessed numbers were inserted. The status remains **MAJOR REVISION — HOLD FORMAL SUBMISSION**.
+
 ## Editorial recommendation
 
 This negative-result paper has a genuine methodological message: **low continuous-temperature RMSE does not guarantee multi-day event Recall at a fixed alarm policy** (supported in the *separate inspected Historical supplementary cohort*). But all comparisons are retrospective and metric/policy dependent. To avoid endless experimentation on inspected target data, freeze the v6.49 main and Supplement after exact-number/claim checks, then prioritize **(1) original 1970s prevalence audit in manuscript, (2) bibliography and matched-operating-point related work, (3) permanent archive, (4) journal metadata, and (5) independent human reviewer sign-off.** Do not upload as a formal submission before resolving these blockers.

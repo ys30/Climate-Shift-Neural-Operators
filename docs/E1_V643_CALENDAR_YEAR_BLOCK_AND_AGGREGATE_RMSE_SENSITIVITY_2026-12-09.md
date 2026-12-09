@@ -8,6 +8,21 @@ The source-locked v6.42 confidence intervals resample ten Historical summers (20
 
 Original v6.40 five-day inference [successful run #48384057086](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48384057086), archived JSON SHA256 `4f4485031b7e64814f930794db489bd8e2e58b75f1fd2fd3ba192cbd5f82c38d`. v6.41 [source replay #48385091637](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48385091637) and v6.42 [year-paired intervals #48385531488](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48385531488) succeeded.
 
+## Verified numerical outcome (CI #48386240794 SUCCESS)
+
+Source replay CI [#48386240794](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48386240794) completed successfully. The full artifact provides 36 arm-specific CI comparisons (12 arms × year blocks 1/2/3), 18 paired epoch-change CI comparisons, and 12 annual aggregate RMSE/Recall diagnostics.
+
+**All 36 event-Recall-difference interval upper bounds remain below 0**, including year-block lengths 2 and 3. Examples:
+
+| Source, arm | One-year paired 95% CI (pp) | Two-year circular-block 95% CI | Three-year circular-block 95% CI |
+|---|---|---|---|
+| CESM2, seed11, epoch2 | [−15.9137, −11.2387] | [−15.0721, −11.8184] | [−14.9659, −11.8090] |
+| CNRM-CM6-1, seed11, epoch2 | [−17.8363, −15.0469] | [−17.6630, −15.0511] | [−17.5872, −15.4186] |
+
+**RMSE versus event Recall discordance:** Every one of the 120 GCM/seed/epoch/year original Historical observations has **lower five-lead-aggregate FNO RMSE** and **lower FNO qualified-event Recall** than its matched Persistence reference. Over the six training arms, annual mean RMSE differences ranged from CESM2 −0.3951 to −0.2817 K and CNRM-CM6-1 −0.4063 to −0.2382 K. Annual Spearman RMSE-gap/event-Recall-gap associations differ substantially: CESM2 approximately −0.78 to −0.13; CNRM-CM6-1 approximately +0.24 to +0.73. With ten years per arm and dependent spatial/launch scores, none of these associations proves a mechanism. The source archive contains only five-lead-aggregate annual RMSE, so there is **no per-lead mechanistic inference** from these results.
+
+The new source-verified paragraph and year-block confidence-interval table have been integrated into the [Historical-first manuscript](../manuscript/CLIMATE_SHIFT_FNO_HISTORICAL_PRIMARY_V637_EDITORIAL_CANDIDATE_2026-12-09.md), distinctly labelled as a **2005–2014 supplementary analysis** rather than pooled with original 1970s primary findings.
+
 ## Fixed design and limitations
 
 - Source audit first replays **all 120 original annual GCM × seed × epoch confusions** and checks identical truth and Persistence within GCM/year. Only preexisting 2005–2014 Historical annual summaries are read.

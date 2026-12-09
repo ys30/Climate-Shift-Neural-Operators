@@ -1,0 +1,22 @@
+name: E1 v6.35 manuscript historical supplement evidence guard
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'manuscript/CLIMATE_SHIFT_FNO_FULL_MANUSCRIPT_WORKING_DRAFT_2026-12-02.md'
+      - 'tests/test_cmip6_v635_manuscript_historical_supplement.py'
+      - '.github/workflows/e1-cmip6-v635-manuscript-historical-evidence-guard.yml'
+permissions:
+  contents: read
+jobs:
+  manuscript-evidence-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pytest
+      - run: python -m pytest -q tests/test_cmip6_v635_manuscript_historical_supplement.py

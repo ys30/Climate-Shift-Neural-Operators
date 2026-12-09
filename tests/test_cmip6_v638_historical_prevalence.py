@@ -1,6 +1,11 @@
 import pytest
 from scripts.audit_cmip6_v638_historical_prevalence import diagnose
-from tests.test_cmip6_v633_original_v626_v627_archive_replay import fixture
+from pathlib import Path
+import importlib.util
+spec=importlib.util.spec_from_file_location('v633_fixture',Path(__file__).with_name('test_cmip6_v633_original_v626_v627_archive_replay.py'))
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+fixture=module.fixture
 
 def test_positive_prevalence_and_additional_misses():
     raw626,raw627=fixture(reps=1000)

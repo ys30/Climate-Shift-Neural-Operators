@@ -1,0 +1,54 @@
+name: E1 v6.49 original archived 1970s event prevalence for submission table
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/e1-cmip6-v649-original-prevalence-manuscript.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-1970s-source-prevalence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v638-original-Historical-event-prevalence-retrospective-NO-SSP
+          run-id: 48376259566
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v638
+      - name: Verify original source replay and print exact primary sample denominators
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          path=Path('original/v638/v638_Historical_event_prevalence_scoring_audit.json')
+          raw=path.read_bytes();d=json.loads(raw)
+          assert d['status']=='v638_AUTHENTIC_HISTORICAL_CONFUSION_PREVALENCE_DIAGNOSTICS_NOT_PROSPECTIVE'
+          assert d['source_bootstrap_replayed_exactly'] is True
+          assert d['actual_future_SSP_TAS_reads']==0
+          assert d['independent_2060s_SSP_generalization_established'] is False
+          assert len(d['per_year'])==20 and set(d['per_GCM'])=={'CESM2','CNRM-CM6-1'}
+          for g,year_total in (('CESM2',3758400),('CNRM-CM6-1',2227200)):
+              x=d['per_GCM'][g]
+              assert x['number_source_years']==10
+              assert x['number_scored_units']==year_total
+              assert x['FNO_recall_lower_in_all_years'] is True
+              assert x['FNO_missed_true_event_days']==x['number_event_positive_scored_units']-x['FNO_true_positive_days']
+              assert x['Persistence_missed_true_event_days']==x['number_event_positive_scored_units']-x['Persistence_true_positive_days']
+              print('ORIGINAL_PRIMARY_PREVALENCE',g,
+                    'truth_event_positive=',x['number_event_positive_scored_units'],
+                    'total_scored=',x['number_scored_units'],
+                    'event_prevalence_percent=',format(x['truth_event_prevalence_percent'],'.8f'),
+                    'FNO_TP=',x['FNO_true_positive_days'],
+                    'Persistence_TP=',x['Persistence_true_positive_days'],
+                    'additional_FNO_missed=',x['FNO_additional_missed_event_day_units'])
+          print('SOURCE_v638_SHA256',hashlib.sha256(raw).hexdigest())
+          print('PASS original 1970s v638 evidence, no future target read')
+          PY

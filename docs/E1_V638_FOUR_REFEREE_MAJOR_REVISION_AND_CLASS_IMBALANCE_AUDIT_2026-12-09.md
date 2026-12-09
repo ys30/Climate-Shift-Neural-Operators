@@ -34,6 +34,12 @@
 
 **Current:** Separate focused draft exists, v6.33 and v6.34 archive statistical audit CI succeeded, but no permanent archival DOI or new SSP verification. Status: **partly addressed**.
 
+## Verified CI outcome (post-review update)
+
+The original-source historical prevalence audit [run #48376259566](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48376259566) **COMPLETED SUCCESSFULLY**. Output artifact ID **16321041729**, `e1-v638-original-Historical-event-prevalence-retrospective-NO-SSP`, includes the JSON summary and 20 year-level prevalence and metric rows. An earlier independent v6.38 run [#48376241595](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48376241595) also passed. Revised v6.37 manuscript guard [#48376296127](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48376296127) passed after text correction.
+
+CI confirms source SHA linkage and reproduction of all old v6.27 bootstrap statistics, then checks nonzero event-positive denominators and lower FNO Recall in all original Historical years. These are **source-verified original archived confusion diagnostics**; this report does not state new numeric prevalence estimates until the output artifact's per-year values have been independently inspected. No 2060s SSP TAS values were opened.
+
 ## Editorial synthesis and stop/go gate
 
 **Decision: MAJOR REVISION / NOT READY TO SUBMIT.** The most defensible present contribution is a **negative Historical event-detection baseline benchmark under one preselected FPR policy**, not proof that neural operators cannot generalize under future climate change.

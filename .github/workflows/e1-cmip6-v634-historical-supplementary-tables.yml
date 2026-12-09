@@ -1,0 +1,65 @@
+name: E1 v6.34 source-verified Historical supplementary tables
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/prepare_cmip6_v634_original_historical_supplementary.py'
+      - 'tests/test_cmip6_v634_original_historical_supplementary.py'
+      - '.github/workflows/e1-cmip6-v634-historical-supplementary-tables.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  supplementary-source-tables:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install statistical dependencies and run strict tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' pytest
+          python -m pytest -q tests/test_cmip6_v634_original_historical_supplementary.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v626-two-GCM-1970s-original-selected-offset-FNO-assessment-NO-SSP
+          run-id: 48112916699
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v626
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v627-two-GCM-frozen-1970s-internal-event-paired-year-BOOTSTRAP-NOT-BLIND
+          run-id: 48113724766
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v627
+      - name: Independently reproduce 10k archived bootstraps and export supplement
+        run: |
+          python -m scripts.prepare_cmip6_v634_original_historical_supplementary \
+            --v626 original/v626/v626_two_GCM_frozen_1970s_only_selected_offset_event_assessment_NOT_BLIND.json \
+            --v627 original/v627/v627_two_GCM_1970s_internal_assessment_10k_paired_year_CI_NOT_BLIND.json \
+            --output-dir results/v634
+      - name: Verify exported table shapes and zero future evidence claims
+        run: |
+          python - <<'PY'
+          import csv, json
+          from pathlib import Path
+          root=Path("results/v634")
+          with (root/"S1_1970s_Historical_event_rates_source_verified.csv").open() as f: s=list(csv.DictReader(f))
+          with (root/"S2_1970s_Historical_each_year_original_confusion.csv").open() as f: y=list(csv.DictReader(f))
+          d=json.loads((root/"supplementary_source_manifest.json").read_text())
+          assert len(s)==6 and len(y)==20
+          assert d['GCM_year_rows']==20
+          assert d['published_v627_exact_deterministic_recomputation'] is True
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['new_SSP_generalization_established'] is False
+          print("PASS authentic Historical supplementary table: 6 metrics, 20 source years, zero SSP")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v634-original-Historical-1970s-source-verified-supplementary-tables-NO-SSP
+          path: results/v634/
+          retention-days: 60
+          if-no-files-found: error

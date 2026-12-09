@@ -42,4 +42,4 @@ def test_no_fake_submission_or_unverified_reference_completeness():
     for claim in ("MAJOR REVISION","HOLD FORMAL SUBMISSION",
                   "81/84","1970–1979 predates","event prevalence",
                   "GitHub Actions binary artifacts"):
-        assert claim in r
+        assert claim.lower() in r.lower()

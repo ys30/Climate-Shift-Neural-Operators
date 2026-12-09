@@ -52,7 +52,7 @@ Original source-native Historical temperature chunks were previously verified ag
 
 ## 3. Results
 
-### 3.0 Original 1970s event-class prevalence and score denominators
+### 3.1 Original 1970s event-class prevalence and score denominators
 
 The original v6.26/v6.27 source-archived confusion counts, independently authenticated by the v6.38 exact-statistics replay, show that *qualified persistent event-positive forecast-day/cell/launch units* were scarce in both model-specific 1970–1979 assessments:
 
@@ -63,7 +63,7 @@ The original v6.26/v6.27 source-archived confusion counts, independently authent
 
 These are **dependent launch-day/cell scoring units** (87 overlapping launch origins × five leads × source-specific coarse-grid cells × ten summers), **not** distinct observed heatwave episodes, independent trials, or unique calendar-day cases. Thus extreme class imbalance is material to interpretation of pooled Precision and FPR. The original v6.38 archive SHA256 is `3c19e0dba09c223ba29831f516250fc71af63c37cc68b80b41e0ea04dd87c9f5`; exact values were re-extracted under [v6.49 original-source provenance CI #48398187772](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48398187772). These numbers describe the original selected-offset **1970s primary cohort**, not the distinct 2005–2014 training-sensitivity population. **Exact numbers of FNO/Persistence predicted positives should also be supplied from the permanent original confusion archive before final submission.**
 
-### 3.1 FNO event Recall falls below Persistence in both Historical source GCMs
+### 3.2 FNO event Recall falls below Persistence in both Historical source GCMs
 
 | Source GCM | Model | Recall (%) | Precision (%) | FPR (%) |
 |---|---|---:|---:|---:|
@@ -74,7 +74,7 @@ These are **dependent launch-day/cell scoring units** (87 overlapping launch ori
 
 All comparisons use the frozen v6.25 FPR-constrained **zero-K** offset. Frozen FNO Recall was lower in **10/10 source summers for CESM2** and **10/10 for CNRM-CM6-1**. The event-day miss fraction equals `1−Recall` by definition for the specified scored units; this is **not** the fraction of distinct physical heatwave episodes fully missed.
 
-### 3.2 Year-paired descriptive uncertainty
+### 3.3 Year-paired descriptive uncertainty
 
 | Source GCM | Metric | FNO − Persistence (percentage points) | Paired-year 95% bootstrap interval |
 |---|---|---:|---|
@@ -87,11 +87,11 @@ All comparisons use the frozen v6.25 FPR-constrained **zero-K** offset. Frozen F
 
 The event operating points traded **lower FPR for lower Recall** in both sources. Unlike Recall and FPR, the direction of Precision was not consistent across models. The narrow positive lower bound for CNRM Precision should not be read as strong population-level evidence: two sources and ten paired years per source are insufficient for that interpretation.
 
-### 3.3 Sensitivity of scientific claims to evidence provenance
+### 3.4 Sensitivity of scientific claims to evidence provenance
 
 The frozen-selected 1970s assessment is **internal Historical retrospective transfer**. The 1970s TAS had already been inspected for basic data quality, and the assessment dates precede original FNO training. Independent source-year uncertainty was assessed within each GCM only. The 2040/2050 AWI/BCC/CAMS exploration is not a direct replication of this task. No 2060–2069 SSP245/SSP585 TAS target forecast was evaluated in these analyses. A separate legacy 84-row source-equivalence comparison for the original older SSP cohort remains **81/84, failed**; the present Historical numerical audit neither repairs nor conceals that discrepancy.
 
-### 3.4 Separate exploratory training and error-conditional sensitivity (not pooled with primary)
+### 3.5 Separate exploratory training and error-conditional sensitivity (not pooled with primary)
 
 A distinct **previously inspected 2005–2014 Historical** experiment trained twelve new FNO checkpoints (two GCMs × three fixed seeds × two fixed epoch budgets, 2 and 6) on the same 1980–2004 Historical training interval. For all twelve configurations, qualified-event Recall was lower than Persistence under a fixed zero-K offset, with source-specific gaps ranging from **−21.16 to −12.47 percentage points (CESM2)** and **−20.04 to −13.27 (CNRM-CM6-1)**. Under 10,000 whole-calendar-year paired bootstrap resamples per GCM, the descriptive 95% intervals for all twelve gaps were negative; the result remained negative using sensitivity blocks of two and three consecutive years. These analyses are **retrospective descriptive sensitivity**, not prospective validation, and they employ new checkpoints and a different target decade than the 1970s primary study.
 
@@ -103,7 +103,7 @@ A source-authenticated five-lead follow-up found lower FNO **five-lead-aggregate
 
 **Detection–false alarm trade-off.** Lower FNO FPR and Recall in both GCMs suggest that the chosen event operating point is conservative in the narrow evaluated metric sense. That result should not be treated as evidence of a causal smoothing mechanism: evaluating smoothing would require additional temporal-spectrum, forecast-bias, exceedance-margin and full-episode continuity analyses. Changing the offset or event policy may alter the relative metrics but must be selected without inspecting the evaluation targets.
 
-**Important constraints.** Event prevalence and class imbalance can vary substantially across GCMs and summers, so pooled Precision must be interpreted alongside the observed-event positive fraction and the number of predicted event-positive units. The original-source archived-count audit (v6.38) passed and the exact event-positive denominators and prevalence estimates are reported in Section 3.0. A permanent archive of original counts and predicted-positive totals remains necessary before submission. Original coarse-cell averaging reduces spatial-detail information; FNO architecture and computational training effort were intentionally limited. Two source GCMs are not independent samples of the broad climate-model family. Overlapping forecast windows yield dependent confusion contributions. The year-paired bootstrap does not account for between-year serial correlations, checkpoint uncertainty or multiple-metric inference. The original v6.13 Historical-primary checkpoints use one fixed seed and two epochs; the separate v6.39–v6.42 sensitivity assessment shows lower FNO Recall across three seeds and two epoch budgets in the previously inspected 2005–2014 cohort, but does not establish architectural or prospective robustness. Moreover, the older Historical assessment predates training, so extrapolation to future warming cannot be established by temporal chronology alone. The study uses source-GCM-simulated TAS, not observed extreme-temperature risk. Neither the 2040/2050 exploratory SSP source conditions nor the untouched 2060s SSP candidates have been promoted to a blind future out-of-distribution test.
+**Important constraints.** Event prevalence and class imbalance can vary substantially across GCMs and summers, so pooled Precision must be interpreted alongside the observed-event positive fraction and the number of predicted event-positive units. The original-source archived-count audit (v6.38) passed and the exact event-positive denominators and prevalence estimates are reported in Section 3.1. A permanent archive of original counts and predicted-positive totals remains necessary before submission. Original coarse-cell averaging reduces spatial-detail information; FNO architecture and computational training effort were intentionally limited. Two source GCMs are not independent samples of the broad climate-model family. Overlapping forecast windows yield dependent confusion contributions. The year-paired bootstrap does not account for between-year serial correlations, checkpoint uncertainty or multiple-metric inference. The original v6.13 Historical-primary checkpoints use one fixed seed and two epochs; the separate v6.39–v6.42 sensitivity assessment shows lower FNO Recall across three seeds and two epoch budgets in the previously inspected 2005–2014 cohort, but does not establish architectural or prospective robustness. Moreover, the older Historical assessment predates training, so extrapolation to future warming cannot be established by temporal chronology alone. The study uses source-GCM-simulated TAS, not observed extreme-temperature risk. Neither the 2040/2050 exploratory SSP source conditions nor the untouched 2060s SSP candidates have been promoted to a blind future out-of-distribution test.
 
 ## 5. Conclusions
 

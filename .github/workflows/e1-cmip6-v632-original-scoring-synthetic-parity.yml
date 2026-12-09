@@ -1,0 +1,43 @@
+name: E1 v6.32 synthetic-only exact parity to original v6.19 scorer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v632_original_scoring_synthetic_parity.py'
+      - 'tests/test_cmip6_v632_original_scoring_synthetic_parity.py'
+      - '.github/workflows/e1-cmip6-v632-original-scoring-synthetic-parity.yml'
+permissions:
+  contents: read
+jobs:
+  original-scorer-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies for direct original v6.19 import
+        run: python -m pip install 'numpy>=1.24,<3' 'cftime>=1.6' 'numcodecs>=0.11' pytest
+      - name: Compare original implementation and synthetic reference
+        run: python -m pytest -q tests/test_cmip6_v632_original_scoring_synthetic_parity.py
+      - name: Publish deterministic synthetic parity
+        run: |
+          python -m scripts.audit_cmip6_v632_original_scoring_synthetic_parity --output results/v632/synthetic_original_v619_event_scoring_parity.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v632/synthetic_original_v619_event_scoring_parity.json').read_text())
+          assert d['synthetic_data_only'] is True
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert d['source_original_v626_real_confusion_replayed'] is False
+          assert len(d['cases'])==9
+          print('PASS strict synthetic parity; no source or SSP temperature opened')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v632-SYNTHETIC-ONLY-original-v619-scoring-parity-NO-TAS
+          path: results/v632/
+          retention-days: 60
+          if-no-files-found: error

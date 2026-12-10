@@ -1,0 +1,56 @@
+name: E1 v6.59 original 1970s primary figure SOURCE ANALYSIS ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/plot_cmip6_v659_original_1970s_primary_figure.py'
+      - 'tests/test_cmip6_v659_original_primary_figure.py'
+      - '.github/workflows/e1-cmip6-v659-original-primary-figure.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-1970s-analysis-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install plotting and verify fail-closed original source tests
+        run: |
+          python -m pip install 'numpy>=1.24,<3' 'matplotlib>=3.7,<4' pytest
+          python -m pytest -q tests/test_cmip6_v659_original_primary_figure.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v650-1970s-authentic-predicted-positive-alert-counts-NO-SSP
+          run-id: 48408505747
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v650
+      - name: Generate real primary source Figure 1 — no new forecast or manuscript commits
+        run: |
+          python -m scripts.plot_cmip6_v659_original_1970s_primary_figure \
+            --v650-original original/v650/v650_1970s_source_alert_counts_sha256.json \
+            --output-dir results/v659
+      - name: Confirm valid source-only final primary figure
+        run: |
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          p=Path('results/v659')
+          x=json.loads((p/'v659_primary_Fig1_source_manifest.json').read_text())
+          assert x['source_years']=='1970–1979'
+          assert x['original_source_ci_run']==48408505747
+          assert x['new_training_or_inference'] is False and x['future_SSP_TAS_reads']==0
+          assert len(x['figure_files'])==3
+          for n,h in x['figure_files'].items():assert hashlib.sha256((p/n).read_bytes()).hexdigest()==h
+          print('PASS primary original 1970s source figure, no SSP or local manuscript changes')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v659-ANALYSIS-ONLY-primary-1970s-Fig1-PNG-SVG-PDF
+          path: results/v659/
+          retention-days: 60
+          if-no-files-found: error

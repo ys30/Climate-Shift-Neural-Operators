@@ -23,7 +23,7 @@ def audit(raw650,raw651):
         raise ValueError("Source-provenance or cohort/decision audit failed")
     f={x["GCM"]:x for x in a["original_per_GCM_counts"]}
     p={x["GCM"]:x for x in b["decisions"]}
-    if set(f)!=set(p)!={"CESM2","CNRM-CM6-1"}:
+    if set(f)!=set(p) or set(f)!={"CESM2","CNRM-CM6-1"}:
         raise ValueError("The two source GCMs do not match")
     rows=[]
     for g in ("CESM2","CNRM-CM6-1"):

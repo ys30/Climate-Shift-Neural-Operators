@@ -1,0 +1,77 @@
+name: E1 v6.63 historical original Zarr chunk fingerprints ANALYSIS ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v663_original_zarr_chunk_fingerprints.py'
+      - 'tests/test_cmip6_v663_original_zarr_chunk_fingerprints.py'
+      - '.github/workflows/e1-cmip6-v663-original-source-fingerprint-ledger.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-forensics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Negative-source and no-invented-DOI tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v663_original_zarr_chunk_fingerprints.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v603-ACCESS-CESM2-CNRM-three-new-GCM-original-ZARR-METADATA-ONLY
+          run-id: 47694075947
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v603
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v611-two-GCM-70-full-Historical-JJA-QUALITY-NOT-FNO-TRAINING
+          run-id: 47867582252
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v611
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v622-two-new-GCM-40-pre1980-original-Historical-JJA-source-QC-NO-SSP-NO-FIT
+          run-id: 47940017940
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v622
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v613-two-GCM-full-1980-2004-Historical-JJA-FNO-2005-2014-validation-NO-SSP
+          run-id: 47878039126
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v613
+      - name: Recover original execution Zarr URLs and per-chunk SHA from source JSON (no TAS reads)
+        run: |
+          python -m scripts.audit_cmip6_v663_original_zarr_chunk_fingerprints \
+            --v603 original/v603/v603_three_new_GCM_original_Zarr_METADATA_ONLY_screen.json \
+            --v611 original/v611/v611_two_GCM_70_original_Historical_JJA_years_QC_ONLY.json \
+            --v622 original/v622/v622_two_GCM_40_pre1980_original_Historical_JJA_temperature_QC_ONLY.json \
+            --v613 original/v613/v613_full_1980_2004_Historical_JJA_FNO_twoGCM_2005_2014_validation.json \
+            --output results/v663/v663_original_execution_source_Zarr_chunk_fingerprint_ledger.json
+      - name: Fail closed if original file versions or research DOI overclaimed
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path("results/v663/v663_original_execution_source_Zarr_chunk_fingerprint_ledger.json").read_text())
+          assert x["source_Historical_summer_year_count"]==110
+          assert x["original_unique_compressed_chunks_count"]>0
+          assert x["ESGF_original_NetCDF_DRS_version_verified"] is False
+          assert x["live_current_Zarr_object_bytes_reverified"] is False
+          assert x["no_own_research_DOI_issued"] is True
+          assert x["not_git_manuscript"] is True
+          print('PASS: original chunk hashes captured, exact ESGF DRS version remains unknown')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v663-original-Zarr-path-and-compressed-chunk-SHA-evidence-NOT-NetCDF-version
+          path: results/v663/
+          retention-days: 60
+          if-no-files-found: error

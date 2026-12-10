@@ -1,0 +1,55 @@
+name: E1 v6.64 BOUNDED original Historical Zarr remote SHA spot check ANALYSIS ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v664_bounded_remote_zarr.py'
+      - 'tests/test_cmip6_v664_bounded_remote_zarr.py'
+      - '.github/workflows/e1-cmip6-v664-bounded-original-zarr-remote-check.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bounded-native-zarr-source-spotcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Negative source selection tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v664_bounded_remote_zarr.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v663-original-Zarr-path-and-compressed-chunk-SHA-evidence-NOT-NetCDF-version
+          run-id: 48654150270
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v663
+      - name: Check up to four ORIGINAL Historical chunk-byte SHA256 (40MB per chunk maximum)
+        run: |
+          python -m scripts.audit_cmip6_v664_bounded_remote_zarr \
+            --source-ledger original/v663/v663_original_execution_source_Zarr_chunk_fingerprint_ledger.json \
+            --output results/v664/v664_bounded_original_Zarr_remote_SHA_verification.json
+      - name: Ensure publication version / errata claims remain strictly limited
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v664/v664_bounded_original_Zarr_remote_SHA_verification.json').read_text())
+          assert d["checked_candidates"]==4
+          assert d["mismatch_count"]==0
+          assert d["original_NetCDF_ESGF_DRS_version_verified"] is False
+          assert d["CMIP6_errata_version_specific_resolution_complete"] is False
+          assert d["no_SSP_reads"] and d["no_training_or_inference"] and d["no_own_research_DOI_issued"]
+          print("PASS: no overclaim, counts",d["match_count"],d["inconclusive_count"])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v664-bounded-original-Zarr-remote-SHA-NOT-ESGF-NetCDF-version
+          path: results/v664/
+          retention-days: 60
+          if-no-files-found: error

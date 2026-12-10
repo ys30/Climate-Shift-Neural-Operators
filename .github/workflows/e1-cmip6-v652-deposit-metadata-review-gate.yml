@@ -1,0 +1,49 @@
+name: E1 v6.52 blocked deposit draft and reviewer claim integrity
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'deposit/v652_zenodo_metadata_DRAFT_NOT_FOR_AUTOMATIC_PUBLICATION.json'
+      - 'scripts/audit_cmip6_v652_deposit_readiness.py'
+      - 'tests/test_cmip6_v652_deposit_readiness.py'
+      - 'docs/E1_V652_DEPOSIT_READINESS_REFERENCES_AND_REVIEWER_RESPONSE_2026-12-10.md'
+      - '.github/workflows/e1-cmip6-v652-deposit-metadata-review-gate.yml'
+permissions:
+  contents: read
+jobs:
+  verify-no-unapproved-publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run blocked-metadata and editorial evidence tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v652_deposit_readiness.py tests/test_cmip6_v649_editorial_submission_candidate.py
+      - name: Validate blocked deposit metadata WITHOUT any Zenodo network operation
+        run: |
+          python scripts/audit_cmip6_v652_deposit_readiness.py \
+            --draft deposit/v652_zenodo_metadata_DRAFT_NOT_FOR_AUTOMATIC_PUBLICATION.json \
+            --output results/v652/v652_verified_NOT_PUBLISHED_deposit_block.json
+      - name: Require explicit negative DOI and publication claims
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path("results/v652/v652_verified_NOT_PUBLISHED_deposit_block.json").read_text())
+          assert x["status"]=="VALIDATED_BLOCKED_DRAFT_NOT_PUBLISHED"
+          assert x["DOI_issued"] is False
+          assert x["safe_to_upload_or_publish"] is False
+          assert x["unresolved_approval_count"]==7
+          print("PASS unapproved metadata cannot represent published Zenodo record")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v652-NOT-PUBLISHED-DOI-deposit-approval-gate
+          path: results/v652/
+          retention-days: 60
+          if-no-files-found: error

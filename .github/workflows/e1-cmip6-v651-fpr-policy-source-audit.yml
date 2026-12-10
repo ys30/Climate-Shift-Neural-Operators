@@ -1,0 +1,63 @@
+name: E1 v6.51 source-authenticated 1960s calibration FPR policy fairness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v651_1960s_FPR_policy.py'
+      - 'tests/test_cmip6_v651_1960s_FPR_policy.py'
+      - '.github/workflows/e1-cmip6-v651-fpr-policy-source-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-calibration-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fail-closed original 1960s FPR policy tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v651_1960s_FPR_policy.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v624-two-GCM-1960s-ONLY-frozen-FNO-P95-offsets-NO-1970S-NO-SSP
+          run-id: 48112015067
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v624
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v625-frozen-two-GCM-1960s-FPR-budget-offset-policy-NO-1970S
+          run-id: 48112269854
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v625
+      - name: Replay exact original v625 decision from pre-1970s source only
+        run: |
+          python -m scripts.audit_cmip6_v651_1960s_FPR_policy \
+            --v624 original/v624/v624_two_GCM_1960s_only_frozen_FNO_fixed_offset_event_sensitivity_NO_1970S.json \
+            --v625 original/v625/v625_frozen_1960s_ONLY_FPR_constrained_FNO_offset_policy_NO_1970S.json \
+            --output-dir results/v651
+      - name: Verify exactly two preassessment source-GCM policies
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v651/v651_1960s_source_calibration_FPR_policy_audit.json').read_text())
+          assert d['original_v625_decision_exact_source_recomputed'] is True
+          assert d['no_1970s_assessment_tas_read'] is True
+          assert d['no_1970s_forecast_scores_read'] is True
+          assert d['future_SSP_TAS_chunks_read']==0
+          assert len(d['candidate_points'])==10 and len(d['decisions'])==2
+          assert all(x['selected_offset_K']==0 for x in d['decisions'])
+          print('PASS actual original calibration FPR-budget replay; no 1970s tuning')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v651-original-1960s-calibration-FPR-frontier-NO-1970S-NO-SSP
+          path: results/v651/
+          retention-days: 60
+          if-no-files-found: error

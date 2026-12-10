@@ -1,0 +1,55 @@
+name: E1 v6.61 original 1970s FP-FN decision-cost diagnostic ANALYSIS ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v661_original_cost_tradeoff.py'
+      - 'tests/test_cmip6_v661_original_cost_tradeoff.py'
+      - '.github/workflows/e1-cmip6-v661-original-cost-tradeoff.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  cost-tradeoff-original-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fail-closed tests on original source-only hypothetical cost rule
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v661_original_cost_tradeoff.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v650-1970s-authentic-predicted-positive-alert-counts-NO-SSP
+          run-id: 48408505747
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v650
+      - name: Audit exact original 1970s FN-FP crossover costs
+        run: |
+          python -m scripts.audit_cmip6_v661_original_cost_tradeoff \
+            --source-v650 original/v650/v650_1970s_source_alert_counts_sha256.json \
+            --output-dir results/v661
+      - name: Verify no new model, no observational utility claims
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          x=json.loads(Path("results/v661/v661_original_1970s_hypothetical_loss_ratio.json").read_text())
+          assert x["no_new_training_or_inference"] is True
+          assert x["no_new_temperature_or_SSP_reads"] is True
+          assert x["no_1970s_offset_selection_or_recalibration"] is True
+          assert len(x["rows"])==2
+          assert all(not row["strictly_matched_FPR_or_utility_established"] for row in x["rows"])
+          print("PASS research-only hypothetical loss, not matched-FPR forecast ranking")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v661-original-1970s-source-FP-FN-hypothetical-cost-crossover-NO-SSP
+          path: results/v661/
+          retention-days: 60
+          if-no-files-found: error

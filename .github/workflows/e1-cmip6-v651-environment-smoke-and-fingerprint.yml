@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/e1-cmip6-v651-environment-smoke-and-fingerprint.yml'
       - 'tests/test_cmip6_v651_source_environment_contract.py'
+      - 'docs/E1_V651_DATA_CODE_AVAILABILITY_AND_SUBMISSION_GATE_2026-12-10.md'
 permissions:
   contents: read
   actions: read

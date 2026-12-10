@@ -19,7 +19,7 @@ def test_primary_original_numbers_and_splits_are_preserved():
     assert s.count("## 5. Conclusions")==1
     assert s.index("## 3. Results")<s.index("## 4. Discussion")<s.index("## 5. Conclusions")
     assert s.count("### 3.5 Separate exploratory") == 1
-    assert len(s)<25000
+    assert len(s)<28000  # v6.50 authentic alert table and v6.51 calibration evidence add necessary methods detail
 
 def test_supplement_not_misrepresented_as_primary_evidence():
     s=MAIN.read_text();t=SUPP.read_text()

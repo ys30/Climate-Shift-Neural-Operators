@@ -26,13 +26,20 @@ A CI runner `pip freeze` is included for forensic reproducibility, **not** as a 
 | v6.50 predicted alerts | [#48408505747](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48408505747) | 1970s source | Predicted-positive and false-positive integer counts |
 | v6.50 staging ZIP | [#48409073142](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48409073142) | Working paper & models | In-ZIP file SHA256, original primary checkpoints, does **not** confer DOI |
 
+## Fresh Linux reproduction check — completed
+
+[GitHub Actions run #48600244854](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48600244854) **SUCCEEDED**. It built a clean Linux Python 3.11.18 environment, passed its six source/unit-test modules and `pip check`, and SHA256-verified both original v6.13 primary FNO checkpoint files **without deserializing untrusted model objects**. The run archived a resolved package-version snapshot and SHA256 of its exact `pip freeze` contents (artifact **16431072325**). Observed key resolved versions on that GitHub runner: NumPy **2.4.6**, PyTorch CPU **2.15.0+cpu**, Matplotlib **3.11.2**, cftime **1.6.6.1**, numcodecs **0.16.6**.
+
+This establishes **fresh-runner source-test compatibility and original checkpoint-byte integrity**, *not* a full original FNO training/inference rerun or a portable supply-chain-verified `--require-hashes` dependency lock. The original CMIP6 TAS arrays were not downloaded; no SSP target data was read. New Python package versions differ potentially from the historical original training environment, so exact numerical replay on independent machines is still an open verification goal. The run stores an environment snapshot, not the original 2026 execution environment.
+
 ## Deposit and journal submission gates
 
 - [x] Exact primary original event prevalence and predicted alert counts checked.
 - [x] Primary frozen v6.13 checkpoint hashes checked against the source training manifest.
 - [x] A source-hashed *temporary staging ZIP* created and verified.
 - [x] Calibration source independently confirms one-sided FPR ceiling and no exact FPR-matched candidate.
-- [ ] Exact independently installable and validated runtime lock, including transitive dependency/version+hash details.
+- [x] Fresh Linux Python 3.11 source smoke tests and original primary checkpoint SHA verification.
+- [ ] A portable wheel-hash-locked environment (the fresh-runner `pip freeze` is not sufficient).
 - [ ] Permanent research-data publication (e.g., Zenodo) **and actual issued DOI**, with explicit dataset licences/provenance.
 - [ ] Complete scholarly literature and DOI metadata audit, not just five background references.
 - [ ] Peer-reviewed scope check of backwards-Historical transfer, non-independent overlapping events and only two GCMs.

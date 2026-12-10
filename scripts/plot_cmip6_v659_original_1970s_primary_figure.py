@@ -47,7 +47,7 @@ def generate(raw:bytes,out:Path):
     out.mkdir(parents=True)
     labels=["CESM2","CNRM-CM6-1"]
     fig,axs=plt.subplots(1,2,figsize=(10.8,4.3),layout="constrained")
-    metricnames=["Recall","False-positive rate","Precision"]
+    metricnames=["Recall","False-positive rate"]
     for i,metric in enumerate(metricnames):
         ax=axs[0] if metric=="Recall" else axs[1]
         for j,g in enumerate(labels):

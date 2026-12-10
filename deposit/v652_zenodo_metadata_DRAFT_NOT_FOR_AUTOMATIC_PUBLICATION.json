@@ -1,0 +1,40 @@
+{
+  "status": "DRAFT_BLOCKED_PENDING_AUTHOR_APPROVAL_NOT_A_DEPOSIT",
+  "title": "Source-audited retrospective persistent-hot-event forecasts in two CMIP6 Historical simulations: code and reproducibility results",
+  "description": "Staged research outputs for a retrospective 1970–1979 Historical event-Recall assessment of frozen FNO versus Persistence, with separate previously inspected 2005–2014 supplementary sensitivity diagnostics. Includes checksum-audited derived scores, figures and original model checkpoints. No SSP generalization established.",
+  "upload_type": "dataset",
+  "keywords": [
+    "CMIP6",
+    "Historical",
+    "Fourier neural operator",
+    "extreme temperature",
+    "event recall",
+    "reproducibility"
+  ],
+  "creators": [],
+  "license": null,
+  "access_right": null,
+  "communities": [],
+  "related_identifiers": [],
+  "source_repo": "https://github.com/ys30/Climate-Shift-Neural-Operators",
+  "archive_build_run": "https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48409073142",
+  "package_name": "E1_v650_submission_reproducibility_STAGING_NOT_DOI.zip",
+  "doi": null,
+  "publication_date": null,
+  "required_human_review": {
+    "creator_names_and_order": false,
+    "creator_affiliations_and_orcids": false,
+    "dataset_and_derived_code_licensing": false,
+    "CMIP6_upstream_data_terms_checked": false,
+    "public_release_authorized": false,
+    "research_description_and_claim_limits_approved": false,
+    "archive_content_and_restricted_data_reviewed": false
+  },
+  "declared_exclusions": [
+    "Original full native CMIP6 TAS arrays",
+    "Prospective SSP prediction skill",
+    "Independently reproduced primary training/inference in new environment",
+    "Permanent DOI"
+  ],
+  "instructions": "Do not upload or auto-publish this template. Fill creator, licensing, data terms and release-authority fields, then obtain separate explicit approval. Zenodo API/schema may require transformation after approval."
+}

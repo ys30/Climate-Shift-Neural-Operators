@@ -15,7 +15,7 @@ def sha(b):return hashlib.sha256(b).hexdigest()
 def audit(b603,b611,b622,b613):
     a,b,c,d=(json.loads(s) for s in (b603,b611,b622,b613))
     if (a.get("status")!="v603_BOUNDED_ZARR_CONSOLIDATED_METADATA_SCREEN_ONLY"
-      or b.get("status")!="v611_TWO_GCM_70_FULL_HISTORICAL_JJA_SOURCE_QC_ONLY"
+      or b.get("status")!="v611_TWO_GCM_ALL_70_HISTORICAL_JJA_COHORTS_NO_FNO"
       or c.get("status")!="v622_TWO_GCM_PRE1980_40_ORIGINAL_HISTORICAL_JJA_SOURCE_QC_ONLY"):
         raise ValueError("Wrong historical original-source evidence input")
     src={}
@@ -57,12 +57,10 @@ def audit(b603,b611,b622,b613):
                          "compressed_tas_chunks":chunks})
         if len(subset)!=2*len(years) or {g for g,y in subset}!=set(EXPECTED):
             raise ValueError("Incomplete original summer/year coverage")
-    if d.get("status") not in ("v613_FULL_HISTORICAL_JJA_TWO_GCM_FNO_FIXED_ARCHITECTURE_SOURCE_ONLY",
-                              "v613_FULL_HISTORICAL_JJA_TWO_GCM_FIXED_FNO_SOURCE_VERIFIED"):
-        # FNO model status is recorded verbatim, do not guess the original enum.
-        if not (d.get("all_70_original_full_Historical_JJA_years_used") is True
-             and d.get("SSP_future_TAS_chunks_read")==0):
-            raise ValueError("Original training source provenance absent")
+    if (d.get("status")!="v613_TWO_GCM_FULL_1980_2004_JJA_TRAIN_2005_2014_HISTORICAL_VALIDATION_FIXED_COARSE_FNO"
+        or d.get("all_70_original_full_Historical_JJA_years_used") is not True
+        or d.get("SSP_future_TAS_chunks_read")!=0):
+        raise ValueError("Original training source provenance absent")
     if b.get("SSP_future_TAS_chunks_read")!=0 or c.get("SSP_future_TAS_chunks_read")!=0:
         raise ValueError("Historical audit was not SSP-free")
     return {

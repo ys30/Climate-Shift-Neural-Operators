@@ -1,0 +1,46 @@
+{
+  "status": "V662_OFFICIAL_CMIP6_MODEL_DATASET_CITATION_AUDIT_NOT_FILE_LEVEL_REPRODUCTION",
+  "retrieved_at_utc_date": "2026-12-10",
+  "official_license_table": "https://wcrp-cmip.github.io/CMIP6_CVs/docs/CMIP6_source_id_licenses.html",
+  "citation_policy": "https://www.wcrp-cmip.org/cmip-data-citation-and-licenses/",
+  "exact_original_file_versions_verified": false,
+  "exact_original_file_paths_verified": false,
+  "original_CMIP6_TAS_redistributed": false,
+  "own_software_or_data_DOI_issued": false,
+  "sources": [
+    {
+      "model": "CESM2",
+      "institution": "NCAR",
+      "experiment": "historical",
+      "variant_label": "r10i1p1f1",
+      "grid_label": "gn",
+      "frequency": "day",
+      "variable": "tas",
+      "dataset_doi": "10.22033/ESGF/CMIP6.7627",
+      "catalogue": "https://catalogue.ceda.ac.uk/uuid/ccce8bd701ea48e9904fbad7bc069dc3/",
+      "license_for_source_id": "CC BY 4.0",
+      "license_note": "Current WCRP Source-ID license, model-level, NOT verified historical file-version-specific permissions."
+    },
+    {
+      "model": "CNRM-CM6-1",
+      "institution": "CNRM-CERFACS",
+      "experiment": "historical",
+      "variant_label": "r1i1p1f2",
+      "grid_label": "gr",
+      "frequency": "day",
+      "variable": "tas",
+      "dataset_doi": "10.22033/ESGF/CMIP6.4066",
+      "catalogue": "https://catalogue.ceda.ac.uk/uuid/0530bc3a4a3a4779880420c57243c591/",
+      "license_for_source_id": "CC BY 4.0",
+      "license_note": "Current WCRP Source-ID license, model-level, NOT verified historical file-version-specific permissions."
+    }
+  ],
+  "missing": [
+    "exact historical source file version/date and filename hashes",
+    "original access path per source chunk",
+    "CMIP6 errata status of each originally ingested source version",
+    "final derivative archive content licensing and author approval",
+    "permanent new research data/software DOI"
+  ],
+  "scope": "GitHub source data provenance analysis only. Manuscripts/reviewer text remain local."
+}

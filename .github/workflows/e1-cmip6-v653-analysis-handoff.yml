@@ -1,0 +1,64 @@
+name: E1 v6.53 analysis-only source-to-local manuscript evidence handoff
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v653_analysis_to_local_handoff.py'
+      - 'tests/test_cmip6_v653_analysis_to_local_handoff.py'
+      - '.github/workflows/e1-cmip6-v653-analysis-handoff.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-original-number-handoff-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test research-only source handoff scope
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v653_analysis_to_local_handoff.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v650-1970s-authentic-predicted-positive-alert-counts-NO-SSP
+          run-id: 48408505747
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v650
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v651-original-1960s-calibration-FPR-frontier-NO-1970S-NO-SSP
+          run-id: 48599721554
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v651
+      - name: Verify original source results and emit machine-readable analysis-only handoff
+        run: |
+          python -m scripts.audit_cmip6_v653_analysis_to_local_handoff \
+            --v650 original/v650/v650_1970s_source_alert_counts_sha256.json \
+            --v651 original/v651/v651_1960s_source_calibration_FPR_policy_audit.json \
+            --out results/v653/v653_ANALYSIS_ONLY_source_handoff_to_LOCAL_manuscripts.json
+      - name: Fail closed if scope is changed to GitHub manuscript publishing
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('results/v653/v653_ANALYSIS_ONLY_source_handoff_to_LOCAL_manuscripts.json')
+          d=json.loads(p.read_text())
+          assert len(d["source_rows"])==2
+          assert d["manuscript_storage_policy"]=="LOCAL_ONLY_NO_NEW_GITHUB_MANUSCRIPT_COMMITS"
+          assert d["no_original_TAS_read"] and d["no_future_SSP_claim"]
+          assert not d["doi_issued"]
+          assert all(x["calibration_FPR_ceiling_constraint"] for x in d["source_rows"])
+          assert all(not x["calibration_equal_FPR_matched"] for x in d["source_rows"])
+          print('PASS data/analysis-only handoff; NO new manuscript commits')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v653-ANALYSIS-ONLY-original-1970s-sources-to-local-manuscript
+          path: results/v653/
+          retention-days: 60
+          if-no-files-found: error

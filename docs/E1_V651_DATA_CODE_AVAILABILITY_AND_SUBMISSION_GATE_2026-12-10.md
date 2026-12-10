@@ -18,7 +18,7 @@ A CI runner `pip freeze` is included for forensic reproducibility, **not** as a 
 |---|---|---|---|
 | v6.13 primary checkpoints | [#47878039126](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/47878039126) | 1980–2004 Historical only | Both primary checkpoint SHA256 equal original training manifest |
 | v6.24 calibration grid | [#48112015067](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48112015067) | 1960–1969 Historical only | Five fixed temperature offsets per GCM, 1970s not scored |
-| v6.25 frozen policy | [#48112541235](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48112541235) | 1960s only | 0 K selected under a **one-sided FPR ceiling**, not exact FPR match |
+| v6.25 frozen policy | [#48112541235](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48112541235) | 1960s only | 0 K selected under a **one-sided FPR ceiling (FPR-ceiling)**, not exact FPR match |
 | v6.51 policy replay | [#48599721554](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48599721554) | Source-only archive | Original v6.25 decisions precisely recomputed, 3/5 feasible in each GCM |
 | v6.26 primary 1970s | [#48112916699](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48112916699) | 1970–1979 Historical | Archived qualified-event confusions, 0 K frozen |
 | v6.27 bootstrap | [#48113724766](https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/48113724766) | 1970s source statistics | Ten-year paired resampling |

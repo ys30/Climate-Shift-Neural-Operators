@@ -1,0 +1,57 @@
+name: E1 v6.65 bounded retry of 3 inconclusive Historical Zarr objects ANALYSIS ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v665_targeted_remote_zarr.py'
+      - 'tests/test_cmip6_v665_targeted_remote_zarr.py'
+      - '.github/workflows/e1-cmip6-v665-targeted-original-zarr-retry.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recheck-three-original-source-chunks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Strict original-data selection unit tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v665_targeted_remote_zarr.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v664-bounded-original-Zarr-remote-SHA-NOT-ESGF-NetCDF-version
+          run-id: 48677537447
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v664
+      - name: Independently retry exactly 3 original inconclusive compressed objects (max 225 MB each)
+        run: |
+          python -m scripts.audit_cmip6_v665_targeted_remote_zarr \
+            --v664 original/v664/v664_bounded_original_Zarr_remote_SHA_verification.json \
+            --output results/v665/v665_three_original_Historical_Zarr_retries.json
+      - name: Verify unresolved DRS and DOI status explicitly
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v665/v665_three_original_Historical_Zarr_retries.json').read_text())
+          assert d['rechecked_original_inconclusives']==3
+          assert d['new_match_count']+d['new_mismatch_count']+d['new_inconclusive_count']==3
+          assert d['new_mismatch_count']==0
+          assert d['original_ESGF_NetCDF_DRS_version_verified'] is False
+          assert d['all_67_original_Zarr_chunks_verified'] is False
+          assert d['own_research_DOI_issued'] is False
+          assert d['no_SSP_reads_or_model_training_or_manuscript_changes']
+          print("PASS scoped source recheck", d['new_match_count'], "matching and",d['new_inconclusive_count'],"inconclusive")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v665-three-original-Zarr-previously-inconclusive-SHA-rechecks-NOT-own-DOI
+          path: results/v665/
+          retention-days: 60
+          if-no-files-found: error

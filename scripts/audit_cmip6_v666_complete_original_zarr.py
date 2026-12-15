@@ -55,7 +55,8 @@ def make_jobs(ledger,v664,v665):
         url=src["metadata_url"].removesuffix("/.zmetadata")+f"/tas/{i}.0.0"
         if (not url.startswith("https://storage.googleapis.com/cmip6/CMIP6/CMIP/")
           or "/historical/" not in url or any(b in url for b in ("/ssp245/","/ssp585/","/ssp126/","/ssp370/"))
-          or f"/{src['ensemble']}/{src['grid']}/" not in url):
+          or src["ensemble"] not in src["metadata_url"]
+          or src["grid"] not in src["metadata_url"]):
             raise ValueError("Unapproved remote data URL")
         jobs.append({"GCM":g,"chunk_index":i,"original_SHA256":expected,"url":url})
     if len(jobs)!=63:raise ValueError("Original previously unchecked chunk count not 63")

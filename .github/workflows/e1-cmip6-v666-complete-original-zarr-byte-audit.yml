@@ -1,0 +1,120 @@
+name: E1 v6.66 ALL 67 original Historical Zarr chunk hashes ANALYSIS ONLY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit_cmip6_v666_complete_original_zarr.py'
+      - 'tests/test_cmip6_v666_complete_original_zarr.py'
+      - '.github/workflows/e1-cmip6-v666-complete-original-zarr-byte-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  chunk-recheck:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fail closed source tests
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_cmip6_v666_complete_original_zarr.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v663-original-Zarr-path-and-compressed-chunk-SHA-evidence-NOT-NetCDF-version
+          run-id: 48654150270
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v663
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v664-bounded-original-Zarr-remote-SHA-NOT-ESGF-NetCDF-version
+          run-id: 48677537447
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v664
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v665-three-original-Zarr-previously-inconclusive-SHA-rechecks-NOT-own-DOI
+          run-id: 49592379932
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v665
+      - name: Re-read original Historical compressed source chunks bounded 225 MB each; no SSP
+        run: |
+          python -m scripts.audit_cmip6_v666_complete_original_zarr \
+            --v663 original/v663/v663_original_execution_source_Zarr_chunk_fingerprint_ledger.json \
+            --v664 original/v664/v664_bounded_original_Zarr_remote_SHA_verification.json \
+            --v665 original/v665/v665_three_original_Historical_Zarr_retries.json \
+            --shard ${{ matrix.shard }} \
+            --output results/v666/shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v666-source-chunk-audit-shard-${{ matrix.shard }}
+          path: results/v666/shard-${{ matrix.shard }}.json
+          retention-days: 60
+          if-no-files-found: error
+  join-all-chunks:
+    needs: chunk-recheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e1-v666-source-chunk-audit-shard-*
+          path: original/shards
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v663-original-Zarr-path-and-compressed-chunk-SHA-evidence-NOT-NetCDF-version
+          run-id: 48654150270
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v663
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v664-bounded-original-Zarr-remote-SHA-NOT-ESGF-NetCDF-version
+          run-id: 48677537447
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v664
+      - uses: actions/download-artifact@v4
+        with:
+          name: e1-v665-three-original-Zarr-previously-inconclusive-SHA-rechecks-NOT-own-DOI
+          run-id: 49592379932
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: original/v665
+      - name: Verify complete 67 original Zarr compressed byte fingerprints, without claiming NetCDF DRS
+        run: |
+          python -m scripts.audit_cmip6_v666_complete_original_zarr \
+            --v663 original/v663/v663_original_execution_source_Zarr_chunk_fingerprint_ledger.json \
+            --v664 original/v664/v664_bounded_original_Zarr_remote_SHA_verification.json \
+            --v665 original/v665/v665_three_original_Historical_Zarr_retries.json \
+            --join original/shards/shard-0.json original/shards/shard-1.json original/shards/shard-2.json original/shards/shard-3.json \
+            --output results/v666/v666_all_67_original_Historical_Zarr_byte_check.json
+      - name: Preserve independent Zarr vs ESGF vs own DOI gates
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('results/v666/v666_all_67_original_Historical_Zarr_byte_check.json').read_text())
+          assert d['original_total_chunks']==67 and d['previously_verified_chunks']==4
+          assert d['total_verified_chunks']+d['mismatch_count']+d['remaining_inconclusive_count']==67
+          assert d['original_ESGF_NetCDF_DRS_version_verified'] is False
+          assert d['version_specific_errata_verified'] is False
+          assert d['own_research_DOI_issued'] is False
+          print('FINAL',d['total_verified_chunks'],'of 67 verified; not a publication or DRS version audit')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e1-v666-ALL-67-Historical-Zarr-byte-source-audit-NOT-NetCDF-version-NOT-own-DOI
+          path: results/v666/v666_all_67_original_Historical_Zarr_byte_check.json
+          retention-days: 60
+          if-no-files-found: error

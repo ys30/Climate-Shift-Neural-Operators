@@ -1,0 +1,56 @@
+{
+  "status": "V667_CMIP6_VERSION_ERRATA_TRIAGE_NOT_FILE_LEVEL_RESOLUTION",
+  "reviewed_date": "2026-12-15",
+  "source_of_record": {
+    "cmip6_guidance": "https://wcrp-cmip.github.io/cmip7-guidance/2026.11.23.2/CMIP6/guidance_for_users/",
+    "esgf_errata_api": "https://ipsl.gitbook.io/esgf-errata-service/errata-service-api",
+    "c3s_cds_known_issues": "https://confluence.ecmwf.int/pages/viewpage.action?pageId=528418480",
+    "historical_zarr_complete_ci": "https://github.com/ys30/Climate-Shift-Neural-Operators/actions/runs/49595195951"
+  },
+  "scientific_scope": {
+    "assessment": "historical TAS day 1970–1979",
+    "calibration": "historical TAS day 1960–1969",
+    "training": "historical TAS day 1980–2004",
+    "supplementary": "historical TAS day 2005–2014"
+  },
+  "source_records": [
+    {
+      "source_id": "CESM2",
+      "institution_id": "NCAR",
+      "member_id": "r10i1p1f1",
+      "grid_label": "gn",
+      "dataset_doi": "10.22033/ESGF/CMIP6.7627",
+      "dataset_key_without_version": "CMIP6.CMIP.NCAR.CESM2.historical.r10i1p1f1.day.tas.gn",
+      "error_context": "C3S/CDS reports known CESM2 monthly tasmin/tasmax issue and separately flags some CESM2 historical/scenario variant inconsistencies. Neither proves an issue in this exact Historical daily TAS source.",
+      "exact_original_netCDF_version": null,
+      "original_esgf_PID": null,
+      "errata_resolved_for_exact_source": false
+    },
+    {
+      "source_id": "CNRM-CM6-1",
+      "institution_id": "CNRM-CERFACS",
+      "member_id": "r1i1p1f2",
+      "grid_label": "gr",
+      "dataset_doi": "10.22033/ESGF/CMIP6.4066",
+      "dataset_key_without_version": "CMIP6.CMIP.CNRM-CERFACS.CNRM-CM6-1.historical.r1i1p1f2.day.tas.gr",
+      "error_context": "C3S/CDS identifies limited variable availability for CNRM-CM6-1 in its CDS collection. This does not establish any erratum for the original daily TAS Zarr.",
+      "exact_original_netCDF_version": null,
+      "original_esgf_PID": null,
+      "errata_resolved_for_exact_source": false
+    }
+  ],
+  "confirmed": {
+    "original_Historical_Zarr_compressed_chunks": 67,
+    "full_current_Zarr_sha256_matches": 67,
+    "full_remote_check_ci_success": true
+  },
+  "cannot_infer": [
+    "No version string vYYYYMMDD can be invented from a dataset-level DOI.",
+    "Pangeo Zarr SHA256 does not imply a source NetCDF bitstream SHA256 or its DRS version.",
+    "Missing errata response without exact PID cannot be treated as no errata.",
+    "C3S/CDS availability and warning tables are not version-specific evidence about the exact accessed Pangeo Zarr object.",
+    "Upstream CMIP6 dataset DOIs are not a DOI for the present derived research results."
+  ],
+  "publication_approval": false,
+  "own_research_doi": null
+}

@@ -1,0 +1,94 @@
+{
+  "status": "V669_RELEASE_INPUT_INVENTORY_ANALYSIS_ONLY_NOT_APPROVED",
+  "observation_date": "2026-12-17",
+  "repository": "https://github.com/ys30/Climate-Shift-Neural-Operators",
+  "pinned_scientific_commit": "d14f67bf2a6f0edf308ebd9a60ef58f825d868ee",
+  "current_main_commit": "d14f67bf2a6f0edf308ebd9a60ef58f825d868ee",
+  "repository_visibility": "public",
+  "repository_license_spdx": null,
+  "license_file_in_root": false,
+  "checkpoint_weight_file_in_git": false,
+  "version_release_tag_approved": false,
+  "zenodo_record_published": false,
+  "creator_approval": false,
+  "records": [
+    {
+      "class": "software",
+      "source": "GitHub git tree at pinned commit",
+      "evidence": "Git tree 897 blobs, README.md, pyproject.toml, scripts and CI workflows",
+      "state": "PRESENT_IN_GIT",
+      "rights": "LICENSE_AND_AUTHOR_APPROVAL_REQUIRED",
+      "archive_candidate": true
+    },
+    {
+      "class": "primary-scored-confusion-data",
+      "source": "GitHub Actions run 48408505747",
+      "evidence": "Source-authenticated original 1970s alert counts artifact 16335912830",
+      "state": "TEMP_ACTIONS_ARTIFACT",
+      "artifact_expires_at": "2027-02-07T21:23:26Z",
+      "rights": "DERIVED_DATA_LICENSE_AUTHOR_APPROVAL_REQUIRED",
+      "archive_candidate": true
+    },
+    {
+      "class": "FNO-model-checkpoint",
+      "source": "GitHub Actions run 47878039126",
+      "evidence": "Artifact 16088444277 contains v6.13 trained checkpoint files and validation summary; filenames/checkpoint digest must be inspected before deposit",
+      "state": "TEMP_ACTIONS_ARTIFACT",
+      "artifact_expires_at": "2027-02-05T18:00:41Z",
+      "rights": "CHECKPOINT_RELEASE_AUTHOR_AND_RIGHTS_APPROVAL_REQUIRED",
+      "archive_candidate": true
+    },
+    {
+      "class": "source-provenance",
+      "source": "GitHub Actions run 48654150270",
+      "evidence": "110 GCM–year entries and 67 original compressed Zarr source fingerprints, artifact 16459598652",
+      "state": "TEMP_ACTIONS_ARTIFACT",
+      "artifact_expires_at": "2027-02-08T21:41:34Z",
+      "rights": "PUBLISH_DERIVED_HASHES_AFTER_AUTHOR_APPROVAL",
+      "archive_candidate": true
+    },
+    {
+      "class": "all-67-byte-recheck",
+      "source": "GitHub Actions run 49595195951",
+      "evidence": "67/67 SHA matches, final artifact 16905912388",
+      "state": "TEMP_ACTIONS_ARTIFACT",
+      "artifact_expires_at": "2027-02-13T16:54:41Z",
+      "rights": "PUBLISH_DERIVED_MANIFEST_AFTER_AUTHOR_APPROVAL",
+      "archive_candidate": true
+    },
+    {
+      "class": "figure-1",
+      "source": "GitHub Actions run 48623937392 and local rendering",
+      "evidence": "Original 1970s recall/FPR plot as PNG SVG PDF",
+      "state": "REGENERABLE_DERIVED_FIGURE",
+      "rights": "VERIFY_IMAGE_FIGURE_LICENSE_AND_AUTHOR_APPROVAL",
+      "archive_candidate": true
+    },
+    {
+      "class": "raw-upstream-CMIP6-TAS",
+      "source": "official upstream dataset DOI 10.22033/ESGF/CMIP6.7627 and 10.22033/ESGF/CMIP6.4066",
+      "evidence": "CESM2 and CNRM-CM6-1 original native Zarr chunks",
+      "state": "THIRD_PARTY_UPSTREAM_SOURCE",
+      "rights": "DO_NOT_BUNDLE_OR_REHOST_BY_DEFAULT",
+      "archive_candidate": false
+    },
+    {
+      "class": "local-manuscripts",
+      "source": "LOCAL_ONLY v6.68 onward",
+      "evidence": "Word/Markdown main manuscript and supplement",
+      "state": "LOCAL_EDITORIAL_ONLY",
+      "rights": "DO_NOT_COMMIT_TO_GITHUB_OR_ARCHIVE_AUTOMATICALLY",
+      "archive_candidate": false
+    }
+  ],
+  "release_gates": {
+    "archive_tag_and_license": "BLOCKED",
+    "checkpoint_artifact_download_and_binary_hash": "NOT_DONE",
+    "derived_evidence_export": "NOT_PERSISTENT",
+    "author_names_order_orcids": "NOT_APPROVED",
+    "access_and_component_license": "NOT_APPROVED",
+    "DOI": "NOT_ISSUED",
+    "original_ESGF_NetCDF_version": "UNKNOWN",
+    "version_errata": "UNKNOWN"
+  }
+}
